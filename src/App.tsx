@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Loader2, Wallet } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
@@ -489,9 +489,11 @@ export function App() {
   if (authLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg">
-          <Wallet className="h-6 w-6 text-slate-950" aria-hidden="true" />
-        </div>
+        <img
+          src="./icon-192.png"
+          alt="FinTrack logosu"
+          className="h-14 w-14 rounded-2xl border border-emerald-500/25 object-cover shadow-lg"
+        />
         <div className="flex items-center gap-2 text-sm text-slate-400">
           <Loader2 className="h-4 w-4 animate-spin text-emerald-400" aria-hidden="true" />
           Oturum kontrol ediliyor...

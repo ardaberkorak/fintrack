@@ -12,7 +12,6 @@ import {
   Download,
   Printer,
   RotateCcw,
-  Wallet,
   X,
   LogOut,
   Shield,
@@ -107,10 +106,11 @@ function SidebarContent({
         {/* Brand */}
         <div className="mb-6 flex items-center justify-between px-2 pt-1">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-950/60">
-              <Wallet className="h-5 w-5 text-slate-950" strokeWidth={2.4} aria-hidden="true" />
-              <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#0d1424] bg-rose-400" />
-            </div>
+            <img
+              src="./icon-192.png"
+              alt="FinTrack logosu"
+              className="h-10 w-10 shrink-0 rounded-xl border border-emerald-500/25 object-cover shadow-lg shadow-emerald-950/60"
+            />
             <div>
               <span className="block text-lg font-extrabold tracking-tight text-white">
                 Fin<span className="text-emerald-400">Track</span>

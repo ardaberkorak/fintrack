@@ -1,6 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
 import {
-  Wallet,
   Mail,
   Lock,
   User as UserIcon,
@@ -105,9 +104,11 @@ export function AuthPage() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="animate-reveal text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-xl shadow-emerald-950/60">
-            <Wallet className="h-7 w-7 text-slate-950" strokeWidth={2.4} aria-hidden="true" />
-          </div>
+          <img
+            src="./icon-192.png"
+            alt="FinTrack logosu"
+            className="mx-auto mb-4 h-16 w-16 rounded-2xl border border-emerald-500/25 object-cover shadow-xl shadow-emerald-950/60"
+          />
           <h1 className="text-3xl font-extrabold tracking-tight text-white">
             Fin<span className="text-emerald-400">Track</span>
           </h1>
