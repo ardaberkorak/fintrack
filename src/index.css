@@ -236,96 +236,53 @@ dialog.fin-dialog::backdrop {
   display: flex;
 }
 
-/* Mobile Navigation Drawer (scroll-snap native <dialog>) */
-dialog.Drawer {
-  --drawer-width: min(19rem, 84dvw, 100dvw - 24px);
-  --drawer-backdrop: 0;
-  inset: 0;
-  width: auto;
-  height: auto;
+/* Mobile Navigation Drawer (native <dialog>) */
+dialog.mobile-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(19rem, 84dvw, 100dvw - 24px);
+  height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
   padding: 0;
-  background: transparent;
   border: 0;
-  overflow: visible;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  background: #0d1424;
+  color: var(--text-primary);
+  overflow-y: auto;
+  box-shadow: 24px 0 48px -18px rgba(0, 0, 0, 0.85);
 }
 
-dialog.Drawer::backdrop {
-  background: #020617;
-  opacity: calc(var(--drawer-backdrop) * 0.74);
+dialog.mobile-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.mobile-drawer:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.mobile-drawer::backdrop {
+  background-color: rgba(2, 6, 23, 0.72);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
-.Drawer-scroller {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--drawer-width) 100%;
-  overflow-x: scroll;
-  overscroll-behavior: none;
-  scrollbar-width: none;
-  scroll-snap-type: x mandatory;
-}
-
-.Drawer-scroller::-webkit-scrollbar {
-  display: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .Drawer-scroller {
-    scroll-behavior: smooth;
-  }
-}
-
-.Drawer-scroller::after {
-  content: "";
-  scroll-snap-align: end;
-  scroll-initial-target: nearest;
-}
-
-.Drawer-sheet {
-  display: flex;
-  flex-direction: column;
-  height: 100svh;
-  background: #0d1424;
-  border-right: 1px solid rgba(148, 163, 184, 0.14);
-  color: var(--text-primary);
-  overflow-y: auto;
-  scroll-snap-align: start;
-  scrollbar-width: none;
-  box-shadow: 24px 0 48px -18px rgba(0, 0, 0, 0.8);
-}
-
-.Drawer-sheet::-webkit-scrollbar {
-  display: none;
-}
-
-@supports (animation-timeline: scroll()) {
-  dialog.Drawer {
-    timeline-scope: --drawer-fade;
-    animation: fade-drawer-backdrop linear both;
-    animation-timeline: --drawer-fade;
+  dialog.mobile-drawer[open] {
+    animation: mobileDrawerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .Drawer-scroller {
-    scroll-timeline: --drawer-fade x;
-  }
-
-  @property --drawer-backdrop {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 0;
-  }
-
-  @keyframes fade-drawer-backdrop {
-    0% {
-      --drawer-backdrop: 1;
+  @keyframes mobileDrawerIn {
+    from {
+      opacity: 0.7;
+      transform: translateX(-100%);
     }
-    100% {
-      --drawer-backdrop: 0;
+    to {
+      opacity: 1;
+      transform: translateX(0);
     }
   }
 }

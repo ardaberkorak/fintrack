@@ -236,104 +236,78 @@ export function Sidebar({
   onMobileClose,
 }: SidebarProps) {
   const drawerRef = useRef<HTMLDialogElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const isClosingRef = useRef(false);
+  const onMobileCloseRef = useRef(onMobileClose);
+  const pressedOutsideRef = useRef(false);
 
-  // Sync mobile drawer open/close with native scroll-snap <dialog>
+  useEffect(() => {
+    onMobileCloseRef.current = onMobileClose;
+  }, [onMobileClose]);
+
   useEffect(() => {
     const dialog = drawerRef.current;
-    const scroller = scrollerRef.current;
-    const sheet = sheetRef.current;
-    if (!dialog || !scroller || !sheet) return;
+    if (!dialog) return;
 
-    const openDrawer = async () => {
-      if (dialog.open) return;
-      isClosingRef.current = false;
+    if (mobileOpen && !dialog.open) {
       dialog.showModal();
-
-      if (!CSS.supports('scroll-initial-target', 'nearest')) {
-        scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' });
-        await new Promise((r) =>
-          requestAnimationFrame(() => requestAnimationFrame(r))
-        );
-      }
-
-      scroller.scrollTo({ left: 0, behavior: 'auto' });
-    };
-
-    const closeDrawer = () => {
-      if (!dialog.open || isClosingRef.current) return;
-      isClosingRef.current = true;
-      scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' });
-    };
-
-    if (mobileOpen) {
-      void openDrawer();
-    } else {
-      closeDrawer();
+    } else if (!mobileOpen && dialog.open) {
+      dialog.close();
     }
   }, [mobileOpen]);
 
-  // IntersectionObserver + scroll-driven backdrop fallback
   useEffect(() => {
     const dialog = drawerRef.current;
-    const scroller = scrollerRef.current;
-    const sheet = sheetRef.current;
-    if (!dialog || !scroller || !sheet) return;
+    if (!dialog) return;
 
-    const visibleThreshold = 1 / Math.max(window.innerWidth, 1);
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries.at(-1);
-        if (!entry) return;
-        if (entry.intersectionRatio < visibleThreshold && dialog.open) {
-          dialog.close();
-          isClosingRef.current = false;
-          onMobileClose();
-        }
-      },
-      { root: dialog, threshold: [visibleThreshold, 1] }
-    );
-    observer.observe(sheet);
-
-    const handleScroll = () => {
-      const width = sheet.offsetWidth || 1;
-      const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / width));
-      dialog.style.setProperty('--drawer-backdrop', String(ratio));
+    const handleClose = () => {
+      dialog.returnValue = '';
+      onMobileCloseRef.current();
     };
-
-    const needsScrollFallback = !CSS.supports('animation-timeline: scroll()');
-    if (needsScrollFallback) {
-      scroller.addEventListener('scroll', handleScroll, { passive: true });
-    }
 
     const handleCancel = (e: Event) => {
-      if (e.cancelable) {
-        e.preventDefault();
-        onMobileClose();
-      }
+      e.preventDefault();
+      onMobileCloseRef.current();
     };
 
-    const handleDialogClick = (e: MouseEvent) => {
-      if (!sheet.contains(e.target as Node)) {
-        onMobileClose();
-      }
-    };
-
+    dialog.addEventListener('close', handleClose);
     dialog.addEventListener('cancel', handleCancel);
-    dialog.addEventListener('click', handleDialogClick);
+
+    // Fallback light-dismiss for browsers without <dialog closedby="any"> (e.g., iOS Safari)
+    const supportsClosedBy = 'closedBy' in HTMLDialogElement.prototype;
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      );
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      pressedOutsideRef.current = isOutside(e);
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      if (pressedOutsideRef.current && isOutside(e)) {
+        onMobileCloseRef.current();
+      }
+      pressedOutsideRef.current = false;
+    };
+
+    if (!supportsClosedBy) {
+      dialog.addEventListener('pointerdown', handlePointerDown);
+      dialog.addEventListener('pointerup', handlePointerUp);
+    }
 
     return () => {
-      observer.disconnect();
-      if (needsScrollFallback) {
-        scroller.removeEventListener('scroll', handleScroll);
-      }
+      dialog.removeEventListener('close', handleClose);
       dialog.removeEventListener('cancel', handleCancel);
-      dialog.removeEventListener('click', handleDialogClick);
+      if (!supportsClosedBy) {
+        dialog.removeEventListener('pointerdown', handlePointerDown);
+        dialog.removeEventListener('pointerup', handlePointerUp);
+      }
     };
-  }, [onMobileClose]);
+  }, []);
 
   const sharedProps = {
     activeTab,
@@ -354,22 +328,19 @@ export function Sidebar({
         <SidebarContent {...sharedProps} />
       </aside>
 
-      {/* Mobile swipeable navigation drawer */}
+      {/* Mobile navigation drawer */}
       <dialog
         ref={drawerRef}
         id="mobile-nav-drawer"
-        className="Drawer lg:hidden"
+        {...({ closedby: 'any' } as Record<string, string>)}
+        className="mobile-drawer lg:hidden"
         aria-label="Gezinme menüsü"
       >
-        <div ref={scrollerRef} className="Drawer-scroller">
-          <div ref={sheetRef} className="Drawer-sheet">
-            <SidebarContent
-              {...sharedProps}
-              showCloseButton
-              onClose={onMobileClose}
-            />
-          </div>
-        </div>
+        <SidebarContent
+          {...sharedProps}
+          showCloseButton
+          onClose={onMobileClose}
+        />
       </dialog>
     </>
   );
