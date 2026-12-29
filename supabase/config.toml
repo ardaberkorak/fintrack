@@ -1,0 +1,4 @@
+project_id = "fintrack"
+
+[functions.fin-ai]
+verify_jwt = true
