@@ -9,6 +9,8 @@ import {
   RotateCcw,
   Wallet,
   X,
+  LogOut,
+  Shield,
 } from 'lucide-react';
 import type { NavTab } from '../../types/finance';
 
@@ -19,6 +21,10 @@ interface SidebarProps {
   activeSubCount: number;
   budgetAlertCount: number;
   hasExceededBudget: boolean;
+  userEmail: string;
+  userName: string;
+  isAdmin: boolean;
+  onSignOut: () => void;
   onNewTransaction: () => void;
   onExportCSV: () => void;
   onRequestReset: () => void;
@@ -40,6 +46,10 @@ function SidebarContent({
   activeSubCount,
   budgetAlertCount,
   hasExceededBudget,
+  userEmail,
+  userName,
+  isAdmin,
+  onSignOut,
   onNewTransaction,
   onExportCSV,
   onRequestReset,
@@ -52,6 +62,10 @@ function SidebarContent({
   activeSubCount: number;
   budgetAlertCount: number;
   hasExceededBudget: boolean;
+  userEmail: string;
+  userName: string;
+  isAdmin: boolean;
+  onSignOut: () => void;
   onNewTransaction: () => void;
   onExportCSV: () => void;
   onRequestReset: () => void;
@@ -214,9 +228,36 @@ function SidebarContent({
           <RotateCcw className="h-4 w-4 text-amber-400" aria-hidden="true" />
           Örnek Verileri Yükle
         </button>
-        <p className="px-2 pt-2 text-[11px] text-slate-500">
-          Veriler tarayıcınızda güvenle saklanır (<code className="font-mono text-slate-400">localStorage</code>).
-        </p>
+
+        {/* Signed-in User Card */}
+        <div className="mt-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-xs font-bold text-slate-100">{userName}</p>
+                {isAdmin && (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    <Shield className="h-2.5 w-2.5" aria-hidden="true" />
+                    Admin
+                  </span>
+                )}
+              </div>
+              <p className="truncate font-mono text-[11px] text-slate-400">{userEmail}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.();
+                onSignOut();
+              }}
+              aria-label="Çıkış yap"
+              title="Çıkış yap"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-900 text-slate-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -229,6 +270,10 @@ export function Sidebar({
   activeSubCount,
   budgetAlertCount,
   hasExceededBudget,
+  userEmail,
+  userName,
+  isAdmin,
+  onSignOut,
   onNewTransaction,
   onExportCSV,
   onRequestReset,
@@ -316,6 +361,10 @@ export function Sidebar({
     activeSubCount,
     budgetAlertCount,
     hasExceededBudget,
+    userEmail,
+    userName,
+    isAdmin,
+    onSignOut,
     onNewTransaction,
     onExportCSV,
     onRequestReset,

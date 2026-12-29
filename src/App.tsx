@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { Loader2, Wallet } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
+import { AuthPage } from './components/auth/AuthPage';
 import { OverviewView } from './components/views/OverviewView';
 import { TransactionsView } from './components/views/TransactionsView';
 import { SubscriptionsView } from './components/views/SubscriptionsView';
@@ -10,6 +13,7 @@ import { SubscriptionModal } from './components/modals/SubscriptionModal';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/ui/Toast';
 import { useFinanceStore } from './hooks/useFinanceStore';
+import { supabase } from './lib/supabase';
 import type { ExpenseCategory, NavTab, Subscription, Transaction } from './types/finance';
 import { exportTransactionsToCSV } from './utils/csvExport';
 
@@ -18,13 +22,42 @@ interface ConfirmState {
   description: string;
   confirmLabel: string;
   tone: 'danger' | 'warning';
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
 }
 
 export function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSession(data.session);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const user = session?.user ?? null;
+
   const {
     transactions,
     subscriptions,
+    loading: dataLoading,
+    error: dataError,
     analytics,
     addTransaction,
     updateTransaction,
@@ -35,7 +68,7 @@ export function App() {
     deleteSubscription,
     updateBudgetLimit,
     resetToMockData,
-  } = useFinanceStore();
+  } = useFinanceStore(user);
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -63,6 +96,17 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (dataError) {
+      showToast(dataError, 'danger');
+    }
+  }, [dataError, showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    await supabase.auth.signOut();
+    setActiveTab('overview');
+  }, []);
+
   const handleOpenNewTx = useCallback(() => {
     setEditingTx(null);
     setTxModalOpen(true);
@@ -74,16 +118,20 @@ export function App() {
   }, []);
 
   const handleSaveTx = useCallback(
-    (data: Omit<Transaction, 'id'>, editingId?: string) => {
-      if (editingId) {
-        updateTransaction(editingId, data);
-        showToast('İşlem başarıyla güncellendi.', 'success');
-      } else {
-        addTransaction(data);
-        showToast(
-          data.type === 'income' ? 'Yeni gelir eklendi.' : 'Yeni gider eklendi.',
-          'success'
-        );
+    async (data: Omit<Transaction, 'id'>, editingId?: string) => {
+      try {
+        if (editingId) {
+          await updateTransaction(editingId, data);
+          showToast('İşlem başarıyla güncellendi.', 'success');
+        } else {
+          await addTransaction(data);
+          showToast(
+            data.type === 'income' ? 'Yeni gelir eklendi.' : 'Yeni gider eklendi.',
+            'success'
+          );
+        }
+      } catch {
+        showToast('İşlem kaydedilemedi. Lütfen tekrar deneyin.', 'danger');
       }
     },
     [addTransaction, updateTransaction, showToast]
@@ -96,9 +144,13 @@ export function App() {
         description: `"${tx.title}" kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
         confirmLabel: 'Sil',
         tone: 'danger',
-        onConfirm: () => {
-          deleteTransaction(tx.id);
-          showToast('İşlem silindi.', 'info');
+        onConfirm: async () => {
+          try {
+            await deleteTransaction(tx.id);
+            showToast('İşlem silindi.', 'info');
+          } catch {
+            showToast('İşlem silinirken hata oluştu.', 'danger');
+          }
         },
       });
     },
@@ -116,27 +168,35 @@ export function App() {
   }, []);
 
   const handleSaveSub = useCallback(
-    (data: Omit<Subscription, 'id'>, editingId?: string) => {
-      if (editingId) {
-        updateSubscription(editingId, data);
-        showToast('Abonelik güncellendi.', 'success');
-      } else {
-        addSubscription(data);
-        showToast('Yeni abonelik eklendi.', 'success');
+    async (data: Omit<Subscription, 'id'>, editingId?: string) => {
+      try {
+        if (editingId) {
+          await updateSubscription(editingId, data);
+          showToast('Abonelik güncellendi.', 'success');
+        } else {
+          await addSubscription(data);
+          showToast('Yeni abonelik eklendi.', 'success');
+        }
+      } catch {
+        showToast('Abonelik kaydedilemedi.', 'danger');
       }
     },
     [addSubscription, updateSubscription, showToast]
   );
 
   const handleToggleSub = useCallback(
-    (sub: Subscription) => {
-      toggleSubscriptionActive(sub.id);
-      showToast(
-        sub.active
-          ? `"${sub.name}" aboneliği iptal edildi.`
-          : `"${sub.name}" aboneliği yeniden aktif edildi.`,
-        sub.active ? 'info' : 'success'
-      );
+    async (sub: Subscription) => {
+      try {
+        await toggleSubscriptionActive(sub.id);
+        showToast(
+          sub.active
+            ? `"${sub.name}" aboneliği iptal edildi.`
+            : `"${sub.name}" aboneliği yeniden aktif edildi.`,
+          sub.active ? 'info' : 'success'
+        );
+      } catch {
+        showToast('Abonelik durumu güncellenemedi.', 'danger');
+      }
     },
     [toggleSubscriptionActive, showToast]
   );
@@ -148,9 +208,13 @@ export function App() {
         description: `"${sub.name}" aboneliği listeden tamamen kaldırılacak.`,
         confirmLabel: 'Sil',
         tone: 'danger',
-        onConfirm: () => {
-          deleteSubscription(sub.id);
-          showToast('Abonelik silindi.', 'info');
+        onConfirm: async () => {
+          try {
+            await deleteSubscription(sub.id);
+            showToast('Abonelik silindi.', 'info');
+          } catch {
+            showToast('Abonelik silinirken hata oluştu.', 'danger');
+          }
         },
       });
     },
@@ -158,9 +222,13 @@ export function App() {
   );
 
   const handleUpdateBudget = useCallback(
-    (category: ExpenseCategory, limit: number) => {
-      updateBudgetLimit(category, limit);
-      showToast(`${category} bütçe limiti güncellendi.`, 'success');
+    async (category: ExpenseCategory, limit: number) => {
+      try {
+        await updateBudgetLimit(category, limit);
+        showToast(`${category} bütçe limiti güncellendi.`, 'success');
+      } catch {
+        showToast('Bütçe limiti güncellenemedi.', 'danger');
+      }
     },
     [updateBudgetLimit, showToast]
   );
@@ -178,17 +246,46 @@ export function App() {
     setConfirmState({
       title: 'Örnek verileri yükle?',
       description:
-        'Mevcut tüm gelir, gider, abonelik ve bütçe kayıtlarınız sıfırlanacak ve başlangıçtaki Türkçe örnek veriler geri yüklenecek.',
+        'Bu hesabınızdaki mevcut tüm gelir, gider, abonelik ve bütçe kayıtları sıfırlanacak ve Türkçe örnek veriler yüklenecektir.',
       confirmLabel: 'Örnek Verileri Yükle',
       tone: 'warning',
-      onConfirm: () => {
-        resetToMockData();
-        showToast('Örnek veriler başarıyla geri yüklendi.', 'success');
+      onConfirm: async () => {
+        try {
+          await resetToMockData();
+          showToast('Örnek veriler veritabanına yüklendi.', 'success');
+        } catch {
+          showToast('Örnek veriler yüklenirken hata oluştu.', 'danger');
+        }
       },
     });
   }, [resetToMockData, showToast]);
 
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg">
+          <Wallet className="h-6 w-6 text-slate-950" aria-hidden="true" />
+        </div>
+        <div className="flex items-center gap-2 text-sm text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" aria-hidden="true" />
+          Oturum kontrol ediliyor...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
+
   const budgetAlertCount = analytics.exceededBudgetCount + analytics.warningBudgetCount;
+  const userEmail = user.email ?? '';
+  const userName =
+    (user.user_metadata?.full_name as string | undefined) ||
+    userEmail.split('@')[0] ||
+    'Kullanıcı';
+  const isAdmin =
+    user.app_metadata?.role === 'admin' || userEmail.toLowerCase() === 'admin@fintrack.app';
 
   return (
     <div className="flex min-h-screen w-full">
@@ -199,6 +296,10 @@ export function App() {
         activeSubCount={analytics.activeSubscriptionsCount}
         budgetAlertCount={budgetAlertCount}
         hasExceededBudget={analytics.exceededBudgetCount > 0}
+        userEmail={userEmail}
+        userName={userName}
+        isAdmin={isAdmin}
+        onSignOut={handleSignOut}
         onNewTransaction={handleOpenNewTx}
         onExportCSV={handleExportCSV}
         onRequestReset={handleRequestReset}
@@ -215,58 +316,67 @@ export function App() {
         />
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {activeTab === 'overview' && (
-            <OverviewView
-              totalBalance={analytics.totalBalance}
-              monthlyIncome={analytics.monthlyIncome}
-              monthlyExpense={analytics.monthlyExpense}
-              monthlyNet={analytics.monthlyNet}
-              incomeChangePct={analytics.incomeChangePct}
-              expenseChangePct={analytics.expenseChangePct}
-              monthlySeries={analytics.monthlySeries}
-              categoryBreakdown={analytics.categoryBreakdown}
-              monthlySubscriptionCost={analytics.monthlySubscriptionCost}
-              activeSubscriptionsCount={analytics.activeSubscriptionsCount}
-              nextSubscription={analytics.nextSubscription}
-              recentTransactions={analytics.recentTransactions}
-              budgetStatuses={analytics.budgetStatuses}
-              onNavigate={setActiveTab}
-            />
-          )}
+          {dataLoading ? (
+            <div className="flex flex-col items-center justify-center py-28 text-slate-400">
+              <Loader2 className="mb-3 h-7 w-7 animate-spin text-emerald-400" aria-hidden="true" />
+              <p className="text-sm font-medium">Finans verileriniz yükleniyor...</p>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'overview' && (
+                <OverviewView
+                  totalBalance={analytics.totalBalance}
+                  monthlyIncome={analytics.monthlyIncome}
+                  monthlyExpense={analytics.monthlyExpense}
+                  monthlyNet={analytics.monthlyNet}
+                  incomeChangePct={analytics.incomeChangePct}
+                  expenseChangePct={analytics.expenseChangePct}
+                  monthlySeries={analytics.monthlySeries}
+                  categoryBreakdown={analytics.categoryBreakdown}
+                  monthlySubscriptionCost={analytics.monthlySubscriptionCost}
+                  activeSubscriptionsCount={analytics.activeSubscriptionsCount}
+                  nextSubscription={analytics.nextSubscription}
+                  recentTransactions={analytics.recentTransactions}
+                  budgetStatuses={analytics.budgetStatuses}
+                  onNavigate={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'transactions' && (
-            <TransactionsView
-              transactions={transactions}
-              onAdd={handleOpenNewTx}
-              onEdit={handleEditTx}
-              onDelete={handleRequestDeleteTx}
-              onExportCSV={handleExportCSV}
-            />
-          )}
+              {activeTab === 'transactions' && (
+                <TransactionsView
+                  transactions={transactions}
+                  onAdd={handleOpenNewTx}
+                  onEdit={handleEditTx}
+                  onDelete={handleRequestDeleteTx}
+                  onExportCSV={handleExportCSV}
+                />
+              )}
 
-          {activeTab === 'subscriptions' && (
-            <SubscriptionsView
-              subscriptions={subscriptions}
-              monthlySubscriptionCost={analytics.monthlySubscriptionCost}
-              yearlySubscriptionCost={analytics.yearlySubscriptionCost}
-              activeSubscriptionsCount={analytics.activeSubscriptionsCount}
-              nextSubscription={analytics.nextSubscription}
-              onAdd={handleOpenNewSub}
-              onEdit={handleEditSub}
-              onToggleActive={handleToggleSub}
-              onDelete={handleRequestDeleteSub}
-            />
-          )}
+              {activeTab === 'subscriptions' && (
+                <SubscriptionsView
+                  subscriptions={subscriptions}
+                  monthlySubscriptionCost={analytics.monthlySubscriptionCost}
+                  yearlySubscriptionCost={analytics.yearlySubscriptionCost}
+                  activeSubscriptionsCount={analytics.activeSubscriptionsCount}
+                  nextSubscription={analytics.nextSubscription}
+                  onAdd={handleOpenNewSub}
+                  onEdit={handleEditSub}
+                  onToggleActive={handleToggleSub}
+                  onDelete={handleRequestDeleteSub}
+                />
+              )}
 
-          {activeTab === 'budgets' && (
-            <BudgetsView
-              budgetStatuses={analytics.budgetStatuses}
-              totalBudgetLimit={analytics.totalBudgetLimit}
-              totalBudgetSpent={analytics.totalBudgetSpent}
-              exceededBudgetCount={analytics.exceededBudgetCount}
-              warningBudgetCount={analytics.warningBudgetCount}
-              onUpdateLimit={handleUpdateBudget}
-            />
+              {activeTab === 'budgets' && (
+                <BudgetsView
+                  budgetStatuses={analytics.budgetStatuses}
+                  totalBudgetLimit={analytics.totalBudgetLimit}
+                  totalBudgetSpent={analytics.totalBudgetSpent}
+                  exceededBudgetCount={analytics.exceededBudgetCount}
+                  warningBudgetCount={analytics.warningBudgetCount}
+                  onUpdateLimit={handleUpdateBudget}
+                />
+              )}
+            </>
           )}
         </main>
       </div>
@@ -292,7 +402,9 @@ export function App() {
         description={confirmState?.description ?? ''}
         confirmLabel={confirmState?.confirmLabel ?? 'Onayla'}
         tone={confirmState?.tone ?? 'danger'}
-        onConfirm={() => confirmState?.onConfirm()}
+        onConfirm={() => {
+          void confirmState?.onConfirm();
+        }}
         onClose={() => setConfirmState(null)}
       />
 

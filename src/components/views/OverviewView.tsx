@@ -513,7 +513,15 @@ export function OverviewView({
             </button>
           </div>
 
-          <ul className="divide-y divide-slate-800/70">
+          {recentTransactions.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <p className="text-sm font-semibold text-slate-300">Henüz işlem eklenmedi</p>
+              <p className="mt-1 text-xs text-slate-500">
+                İlk gelir veya giderinizi ekleyerek kişisel finans takibine başlayın.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-800/70">
             {recentTransactions.map((tx) => {
               const isIncome = tx.type === 'income';
               const badgeCls =
@@ -561,6 +569,7 @@ export function OverviewView({
               );
             })}
           </ul>
+          )}
         </div>
 
         {/* Budget Pulse */}
