@@ -95,13 +95,13 @@ export function ModalDialog({
       aria-labelledby={titleId}
       className={`fin-dialog ${maxWidthClass ?? ''}`}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-700/60 bg-slate-900/90 px-6 py-4">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-700/60 bg-slate-900/90 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
         <div className="min-w-0">
-          <h1 id={titleId} className="text-lg font-bold tracking-tight text-slate-100">
+          <h1 id={titleId} className="text-base font-bold tracking-tight text-slate-100 sm:text-lg">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>
+            <p className="mt-0.5 hidden text-xs text-slate-400 sm:block">{subtitle}</p>
           )}
         </div>
         <button
@@ -113,7 +113,7 @@ export function ModalDialog({
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="overflow-y-auto px-6 py-5">{children}</div>
+      <div className="overflow-x-hidden overflow-y-auto px-4 py-3 sm:px-6 sm:py-5">{children}</div>
     </dialog>
   );
 }

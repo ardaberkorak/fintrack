@@ -218,7 +218,7 @@ export function TransactionModal({
       title={editingTransaction ? 'İşlemi Düzenle' : 'Yeni İşlem Ekle'}
       subtitle="Gelir veya gider girin ya da fiş fotoğrafı taratarak otomatik doldurun."
     >
-      <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
+      <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-4">
         {/* AI Receipt Scanner */}
         {!editingTransaction && (
           <div>
@@ -233,28 +233,28 @@ export function TransactionModal({
               type="button"
               disabled={scanning}
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/8 px-4 py-3 text-left transition-colors hover:border-emerald-400/70 hover:bg-emerald-500/14 disabled:opacity-60"
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/8 px-3 py-2 text-left transition-colors hover:border-emerald-400/70 hover:bg-emerald-500/14 disabled:opacity-60 sm:gap-3 sm:px-4 sm:py-3"
             >
-              <span className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300">
+              <span className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300 sm:h-9 sm:w-9">
                   {scanning ? (
-                    <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin sm:h-4.5 sm:w-4.5" aria-hidden="true" />
                   ) : (
-                    <Camera className="h-4.5 w-4.5" aria-hidden="true" />
+                    <Camera className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
                   )}
                 </span>
-                <span>
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-200">
-                    {scanning ? 'Gemini fişi okuyor...' : 'Fiş / Makbuz Fotoğrafı Tara'}
-                    <Sparkles className="h-3 w-3 text-emerald-300" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1 truncate text-xs font-bold text-emerald-200">
+                    {scanning ? 'Fiş okunuyor...' : 'Fiş Tara (AI)'}
+                    <Sparkles className="h-3 w-3 shrink-0 text-emerald-300" aria-hidden="true" />
                   </span>
-                  <span className="block text-[11px] text-slate-400">
+                  <span className="hidden text-[11px] text-slate-400 sm:block">
                     Tutar, tarih ve kategoriyi otomatik çıkarır
                   </span>
                 </span>
               </span>
-              <span className="shrink-0 rounded-md bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
-                {scanning ? 'Bekleyin' : 'Fotoğraf Seç'}
+              <span className="shrink-0 rounded-md bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-200 sm:px-2.5 sm:text-[11px]">
+                {scanning ? 'Bekle' : 'Seç'}
               </span>
             </button>
 
@@ -287,7 +287,7 @@ export function TransactionModal({
             type="button"
             onClick={() => handleTypeChange('expense')}
             aria-pressed={type === 'expense'}
-            className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-all ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all sm:gap-2 sm:py-2.5 sm:text-sm ${
               type === 'expense'
                 ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -300,7 +300,7 @@ export function TransactionModal({
             type="button"
             onClick={() => handleTypeChange('income')}
             aria-pressed={type === 'income'}
-            className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-all ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all sm:gap-2 sm:py-2.5 sm:text-sm ${
               type === 'income'
                 ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -313,7 +313,7 @@ export function TransactionModal({
 
         {/* Title */}
         <div>
-          <label htmlFor={`${formId}-title`} className="mb-1.5 block text-xs font-semibold text-slate-300">
+          <label htmlFor={`${formId}-title`} className="mb-1 block text-[11px] font-semibold text-slate-300 sm:mb-1.5 sm:text-xs">
             Açıklama <span className="text-rose-400">*</span>
           </label>
           <input
@@ -347,9 +347,9 @@ export function TransactionModal({
         </div>
 
         {/* Amount & Date */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor={`${formId}-amount`} className="mb-1.5 block text-xs font-semibold text-slate-300">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+          <div className="min-w-0">
+            <label htmlFor={`${formId}-amount`} className="mb-1 block text-[11px] font-semibold text-slate-300 sm:mb-1.5 sm:text-xs">
               Tutar (₺) <span className="text-rose-400">*</span>
             </label>
             <input
@@ -382,8 +382,8 @@ export function TransactionModal({
             </div>
           </div>
 
-          <div>
-            <label htmlFor={`${formId}-date`} className="mb-1.5 block text-xs font-semibold text-slate-300">
+          <div className="min-w-0">
+            <label htmlFor={`${formId}-date`} className="mb-1 block text-[11px] font-semibold text-slate-300 sm:mb-1.5 sm:text-xs">
               Tarih <span className="text-rose-400">*</span>
             </label>
             <input
@@ -398,55 +398,56 @@ export function TransactionModal({
           </div>
         </div>
 
-        {/* Category */}
-        <div>
-          <label htmlFor={`${formId}-category`} className="mb-1.5 block text-xs font-semibold text-slate-300">
-            Kategori
-          </label>
-          <select
-            id={`${formId}-category`}
-            name="category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value as Category)}
-            className="fin-input cursor-pointer"
-          >
-            {categories.map((cat) => (
-              <option key={cat} value={cat} className="bg-slate-900 text-slate-100">
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* Category & Note (side-by-side on mobile to avoid vertical scrolling) */}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1 sm:gap-4">
+          <div className="min-w-0">
+            <label htmlFor={`${formId}-category`} className="mb-1 block text-[11px] font-semibold text-slate-300 sm:mb-1.5 sm:text-xs">
+              Kategori
+            </label>
+            <select
+              id={`${formId}-category`}
+              name="category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category)}
+              className="fin-input cursor-pointer"
+            >
+              {categories.map((cat) => (
+                <option key={cat} value={cat} className="bg-slate-900 text-slate-100">
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        {/* Note */}
-        <div>
-          <label htmlFor={`${formId}-note`} className="mb-1.5 block text-xs font-semibold text-slate-300">
-            Not <span className="font-normal text-slate-500">(isteğe bağlı)</span>
-          </label>
-          <input
-            id={`${formId}-note`}
-            name="note"
-            type="text"
-            maxLength={120}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Kısa bir hatırlatma notu ekleyin..."
-            className="fin-input"
-          />
+          <div className="min-w-0">
+            <label htmlFor={`${formId}-note`} className="mb-1 block text-[11px] font-semibold text-slate-300 sm:mb-1.5 sm:text-xs">
+              Not <span className="hidden font-normal text-slate-500 sm:inline">(isteğe bağlı)</span>
+            </label>
+            <input
+              id={`${formId}-note`}
+              name="note"
+              type="text"
+              maxLength={120}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="İsteğe bağlı..."
+              className="fin-input"
+            />
+          </div>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-slate-800 pt-4">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-800 pt-3 sm:gap-2.5 sm:pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-700"
+            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-700 sm:px-4 sm:py-2.5 sm:text-sm"
           >
             Vazgeç
           </button>
           <button
             type="submit"
-            className={`rounded-xl px-5 py-2.5 text-sm font-bold transition-all active:scale-[0.98] ${
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all active:scale-[0.98] sm:px-5 sm:py-2.5 sm:text-sm ${
               type === 'income'
                 ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
                 : 'bg-rose-500 text-white hover:bg-rose-400'
