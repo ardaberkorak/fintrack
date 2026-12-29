@@ -5,6 +5,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { AuthPage } from './components/auth/AuthPage';
+import { LandingPage } from './components/landing/LandingPage';
 import { OverviewView } from './components/views/OverviewView';
 import { TransactionsView } from './components/views/TransactionsView';
 import { SubscriptionsView } from './components/views/SubscriptionsView';
@@ -46,6 +47,7 @@ interface ConfirmState {
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [unauthView, setUnauthView] = useState<'landing' | 'login' | 'register'>('landing');
   const [selectedMonthKey, setSelectedMonthKey] = useState(() => getCurrentMonthKey());
 
   useEffect(() => {
@@ -160,6 +162,7 @@ export function App() {
   const handleSignOut = useCallback(async () => {
     await supabase.auth.signOut();
     setActiveTab('overview');
+    setUnauthView('landing');
   }, []);
 
   const handleOpenNewTx = useCallback(() => {
@@ -503,7 +506,20 @@ export function App() {
   }
 
   if (!user) {
-    return <AuthPage />;
+    if (unauthView === 'landing') {
+      return (
+        <LandingPage
+          onOpenLogin={() => setUnauthView('login')}
+          onOpenRegister={() => setUnauthView('register')}
+        />
+      );
+    }
+    return (
+      <AuthPage
+        initialMode={unauthView}
+        onBackToLanding={() => setUnauthView('landing')}
+      />
+    );
   }
 
   const budgetAlertCount = analytics.exceededBudgetCount + analytics.warningBudgetCount;

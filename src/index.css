@@ -474,3 +474,38 @@ dialog.mobile-drawer::backdrop {
     display: block !important;
   }
 }
+
+/* Landing page subtle animations & helpers */
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes floatSlowDelayed {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-float-slow {
+    animation: floatSlow 5.5s ease-in-out infinite;
+  }
+  .animate-float-delayed {
+    animation: floatSlowDelayed 6.4s ease-in-out infinite;
+  }
+}

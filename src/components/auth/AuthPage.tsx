@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   Mail,
   Lock,
@@ -9,8 +9,14 @@ import {
   CheckCircle2,
   ShieldCheck,
   Loader2,
+  ArrowLeft,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+
+interface AuthPageProps {
+  initialMode?: 'login' | 'register';
+  onBackToLanding?: () => void;
+}
 
 function translateAuthError(message: string): string {
   const m = message.toLowerCase();
@@ -32,15 +38,21 @@ function translateAuthError(message: string): string {
   return message;
 }
 
-export function AuthPage() {
+export function AuthPage({ initialMode = 'login', onBackToLanding }: AuthPageProps) {
   const formId = useId();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setErrorMsg(null);
+    setInfoMsg(null);
+  }, [initialMode]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -93,6 +105,17 @@ export function AuthPage() {
   return (
     <div className="flex min-h-screen w-full items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
+        {onBackToLanding && (
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Anasayfaya Dön
+          </button>
+        )}
+
         {/* Brand Header */}
         <div className="animate-reveal text-center">
           <img
