@@ -11,6 +11,7 @@ import {
   OctagonAlert,
   Repeat,
   CheckCircle2,
+  Search,
 } from 'lucide-react';
 import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
 import type { CurrencyCode, NavTab, NotificationItem } from '../../types/finance';
@@ -23,6 +24,7 @@ interface HeaderProps {
   notifications: NotificationItem[];
   onNavigate: (tab: NavTab) => void;
   onPrintReport: () => void;
+  onOpenCommandPalette: () => void;
   mobileMenuOpen: boolean;
   onOpenMobileMenu: () => void;
   onNewTransaction: () => void;
@@ -49,9 +51,17 @@ const TAB_META: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Tasarruf Hedefleri',
     subtitle: 'Kumbara kartları, ilerleme takibi ve aylık hedef hesaplama',
   },
+  debts: {
+    title: 'Borç / Alacak',
+    subtitle: 'Arkadaşlarla hesap bölüşme ve geri ödeme takibi',
+  },
   calendar: {
     title: 'Ödeme Takvimi',
     subtitle: 'Gelir, gider ve abonelik yenileme günlerini tek ekranda görün',
+  },
+  simulator: {
+    title: 'Birikim Simülatörü',
+    subtitle: 'Bileşik getiri projeksiyonu ve küçük alışkanlık etkisi',
   },
 };
 
@@ -68,6 +78,7 @@ export function Header({
   notifications,
   onNavigate,
   onPrintReport,
+  onOpenCommandPalette,
   mobileMenuOpen,
   onOpenMobileMenu,
   onNewTransaction,
@@ -123,6 +134,18 @@ export function Header({
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        {/* Command Palette Trigger */}
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          aria-label="Hızlı komut paletini aç (Ctrl+K)"
+          title="Komut Paleti (⌘K / Ctrl+K)"
+          className="hidden h-9 items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-2.5 text-xs text-slate-400 transition-colors hover:border-slate-700 hover:text-slate-100 lg:flex"
+        >
+          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="font-mono text-[10px] text-slate-500">⌘K</span>
+        </button>
+
         {/* Currency Switcher */}
         <div
           role="group"

@@ -1,4 +1,13 @@
-import type { BudgetGoal, SavingsGoal, Subscription, Transaction } from '../types/finance';
+import type { BudgetGoal, DebtItem, SavingsGoal, Subscription, Transaction } from '../types/finance';
+
+function makeRelativeDate(daysOffset: number): string {
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysOffset);
+  const y = target.getFullYear();
+  const m = String(target.getMonth() + 1).padStart(2, '0');
+  const d = String(target.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function makeFutureDate(monthsAhead: number): string {
   const now = new Date();
@@ -31,6 +40,7 @@ export function createMockData(): {
   subscriptions: Subscription[];
   budgets: BudgetGoal[];
   savingsGoals: SavingsGoal[];
+  debts: DebtItem[];
 } {
   const transactions: Transaction[] = [
     // Current month (monthsAgo = 0) — calibrated so Budget Goals show all 3 alert tiers:
@@ -390,5 +400,44 @@ export function createMockData(): {
     },
   ];
 
-  return { transactions, subscriptions, budgets, savingsGoals };
+  const debts: DebtItem[] = [
+    {
+      id: 'debt_01',
+      personName: 'Ali Yılmaz',
+      description: 'Ev internet & elektrik paylaşımı',
+      amount: 650,
+      direction: 'owed_to_me',
+      dueDate: makeRelativeDate(6),
+      settled: false,
+    },
+    {
+      id: 'debt_02',
+      personName: 'Zeynep Kaya',
+      description: 'Kadıköy konser bileti (ortak)',
+      amount: 420,
+      direction: 'owed_to_me',
+      dueDate: makeRelativeDate(12),
+      settled: false,
+    },
+    {
+      id: 'debt_03',
+      personName: 'Mert Demir',
+      description: 'Migros akşam yemeği alışverişi',
+      amount: 310,
+      direction: 'i_owe',
+      dueDate: makeRelativeDate(3),
+      settled: false,
+    },
+    {
+      id: 'debt_04',
+      personName: 'Selin Arslan',
+      description: 'Doğum günü ortak hediye',
+      amount: 250,
+      direction: 'i_owe',
+      dueDate: makeRelativeDate(-5),
+      settled: true,
+    },
+  ];
+
+  return { transactions, subscriptions, budgets, savingsGoals, debts };
 }

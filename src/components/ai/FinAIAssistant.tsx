@@ -22,14 +22,16 @@ interface ChatMessage {
 
 interface FinAIAssistantProps {
   userName: string;
-  onDataMutated: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDataMutated: (summary?: string) => void;
 }
 
 const SUGGESTED_PROMPTS = [
   'Bu ayki finansal durumumu özetle',
-  'Hangi bütçelerim riskli? Nasıl kısabilirim?',
-  'Aboneliklerimi incele, tasarruf öner',
-  'MacBook hedefime ne zaman ulaşırım?',
+  'Yemek bütçemi 5500 TL yap',
+  'MacBook hedefime 1000 TL ekle',
+  'Kimden ne kadar alacağım var?',
   'Kahve için 120 TL gider ekle',
 ];
 
@@ -68,8 +70,12 @@ function FormattedMessage({ content }: { content: string }) {
   );
 }
 
-export function FinAIAssistant({ userName, onDataMutated }: FinAIAssistantProps) {
-  const [open, setOpen] = useState(false);
+export function FinAIAssistant({
+  userName,
+  open,
+  onOpenChange,
+  onDataMutated,
+}: FinAIAssistantProps) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -146,8 +152,8 @@ export function FinAIAssistant({ userName, onDataMutated }: FinAIAssistantProps)
         },
       ]);
 
-      if (data.actionTaken?.type === 'transaction_added') {
-        onDataMutated();
+      if (data.actionTaken) {
+        onDataMutated(data.actionTaken.summary);
       }
     } catch {
       setMessages((prev) => [
@@ -210,7 +216,7 @@ export function FinAIAssistant({ userName, onDataMutated }: FinAIAssistantProps)
               )}
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={() => onOpenChange(false)}
                 aria-label="FinAI penceresini kapat"
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
               >
@@ -367,7 +373,7 @@ export function FinAIAssistant({ userName, onDataMutated }: FinAIAssistantProps)
       {/* Floating Toggle Button */}
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         aria-label={open ? 'FinAI asistanını kapat' : 'FinAI asistanını aç'}
         className="group flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-4 text-sm font-extrabold text-slate-950 shadow-xl shadow-emerald-950/70 transition-all hover:scale-[1.03] hover:brightness-105 active:scale-95"

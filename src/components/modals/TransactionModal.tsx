@@ -1,6 +1,15 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
-import { TrendingUp, TrendingDown, AlertCircle } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  TrendingUp,
+  TrendingDown,
+  AlertCircle,
+  Camera,
+  Loader2,
+  Sparkles,
+  CheckCircle2,
+} from 'lucide-react';
 import { ModalDialog } from '../ui/ModalDialog';
+import { supabase } from '../../lib/supabase';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -14,18 +23,51 @@ interface TransactionModalProps {
   open: boolean;
   editingTransaction: Transaction | null;
   defaultDate?: string;
+  autoTriggerScan?: boolean;
   onSave: (data: Omit<Transaction, 'id'>, editingId?: string) => void;
   onClose: () => void;
+}
+
+function resizeImageToJpegBase64(file: File, maxDim = 1280): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Dosya okunamadı.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Görsel yüklenemedi.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Görsel işlenemedi.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const base64 = dataUrl.split(',')[1] ?? '';
+        resolve(base64);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export function TransactionModal({
   open,
   editingTransaction,
   defaultDate,
+  autoTriggerScan,
   onSave,
   onClose,
 }: TransactionModalProps) {
   const formId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<TransactionType>('expense');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -33,6 +75,10 @@ export function TransactionModal({
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [note, setNote] = useState('');
   const [invalidFields, setInvalidFields] = useState<Record<string, boolean>>({});
+  const [scanning, setScanning] = useState(false);
+  const [scanStatus, setScanStatus] = useState<{ tone: 'success' | 'error'; text: string } | null>(
+    null
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +98,13 @@ export function TransactionModal({
       setNote('');
     }
     setInvalidFields({});
-  }, [open, editingTransaction, defaultDate]);
+    setScanStatus(null);
+    setScanning(false);
+
+    if (autoTriggerScan && !editingTransaction) {
+      window.setTimeout(() => fileInputRef.current?.click(), 180);
+    }
+  }, [open, editingTransaction, defaultDate, autoTriggerScan]);
 
   const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
@@ -62,6 +114,65 @@ export function TransactionModal({
       nextType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
     if (!nextList.includes(category)) {
       setCategory(nextList[0]);
+    }
+  };
+
+  const handleReceiptSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setScanning(true);
+    setScanStatus(null);
+
+    try {
+      const imageBase64 = await resizeImageToJpegBase64(file);
+      const { data, error } = await supabase.functions.invoke('fin-ai', {
+        body: {
+          mode: 'scan_receipt',
+          imageBase64,
+          mimeType: 'image/jpeg',
+        },
+      });
+
+      if (error || !data?.ok || !data?.receipt) {
+        setScanStatus({
+          tone: 'error',
+          text: data?.error || error?.message || 'Fiş okunamadı. Lütfen daha net bir fotoğraf deneyin.',
+        });
+        return;
+      }
+
+      const r = data.receipt as {
+        title: string;
+        amount: number;
+        date: string;
+        category: Category;
+        note: string;
+      };
+
+      setType('expense');
+      setTitle(r.title || 'Fiş Harcaması');
+      setAmount(String(r.amount));
+      setDate(r.date || toISODate(new Date()));
+      setCategory(
+        EXPENSE_CATEGORIES.includes(r.category as (typeof EXPENSE_CATEGORIES)[number])
+          ? r.category
+          : 'Diğer'
+      );
+      setNote(r.note || 'AI fiş taraması ile okundu');
+      setInvalidFields({});
+      setScanStatus({
+        tone: 'success',
+        text: `Fiş okundu! Bilgiler dolduruldu — kontrol edip kaydedebilirsiniz.`,
+      });
+    } catch {
+      setScanStatus({
+        tone: 'error',
+        text: 'Görsel işlenirken bir hata oluştu.',
+      });
+    } finally {
+      setScanning(false);
     }
   };
 
@@ -105,9 +216,67 @@ export function TransactionModal({
       open={open}
       onClose={onClose}
       title={editingTransaction ? 'İşlemi Düzenle' : 'Yeni İşlem Ekle'}
-      subtitle="Gelir veya gider kaydınızı girerek bütçenizi güncel tutun."
+      subtitle="Gelir veya gider girin ya da fiş fotoğrafı taratarak otomatik doldurun."
     >
       <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
+        {/* AI Receipt Scanner */}
+        {!editingTransaction && (
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleReceiptSelected(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={() => fileInputRef.current?.click()}
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/8 px-4 py-3 text-left transition-colors hover:border-emerald-400/70 hover:bg-emerald-500/14 disabled:opacity-60"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300">
+                  {scanning ? (
+                    <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Camera className="h-4.5 w-4.5" aria-hidden="true" />
+                  )}
+                </span>
+                <span>
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-200">
+                    {scanning ? 'Gemini fişi okuyor...' : 'Fiş / Makbuz Fotoğrafı Tara'}
+                    <Sparkles className="h-3 w-3 text-emerald-300" aria-hidden="true" />
+                  </span>
+                  <span className="block text-[11px] text-slate-400">
+                    Tutar, tarih ve kategoriyi otomatik çıkarır
+                  </span>
+                </span>
+              </span>
+              <span className="shrink-0 rounded-md bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
+                {scanning ? 'Bekleyin' : 'Fotoğraf Seç'}
+              </span>
+            </button>
+
+            {scanStatus && (
+              <div
+                className={`mt-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
+                  scanStatus.tone === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+                }`}
+              >
+                {scanStatus.tone === 'success' ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                )}
+                <span>{scanStatus.text}</span>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Income / Expense Toggle */}
         <div
           role="group"
@@ -154,7 +323,7 @@ export function TransactionModal({
             required
             minLength={2}
             maxLength={80}
-            autoFocus
+            autoFocus={!autoTriggerScan}
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);

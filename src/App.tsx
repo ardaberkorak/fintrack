@@ -9,17 +9,22 @@ import { TransactionsView } from './components/views/TransactionsView';
 import { SubscriptionsView } from './components/views/SubscriptionsView';
 import { BudgetsView } from './components/views/BudgetsView';
 import { SavingsView } from './components/views/SavingsView';
+import { DebtsView } from './components/views/DebtsView';
 import { CalendarView } from './components/views/CalendarView';
+import { SimulatorView } from './components/views/SimulatorView';
 import { TransactionModal } from './components/modals/TransactionModal';
 import { SubscriptionModal } from './components/modals/SubscriptionModal';
 import { SavingsModal } from './components/modals/SavingsModal';
+import { DebtModal } from './components/modals/DebtModal';
 import { PrintReport } from './components/report/PrintReport';
 import { FinAIAssistant } from './components/ai/FinAIAssistant';
+import { CommandPalette } from './components/ui/CommandPalette';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/ui/Toast';
 import { useFinanceStore } from './hooks/useFinanceStore';
 import { supabase } from './lib/supabase';
 import type {
+  DebtItem,
   ExpenseCategory,
   NavTab,
   SavingsGoal,
@@ -70,6 +75,7 @@ export function App() {
     transactions,
     subscriptions,
     savingsGoals,
+    debts,
     loading: dataLoading,
     error: dataError,
     analytics,
@@ -87,21 +93,32 @@ export function App() {
     updateSavingsGoal,
     contributeToSavingsGoal,
     deleteSavingsGoal,
+    addDebt,
+    updateDebt,
+    settleDebt,
+    reopenDebt,
+    deleteDebt,
     resetToMockData,
   } = useFinanceStore(user, selectedMonthKey);
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [txDefaultDate, setTxDefaultDate] = useState<string | undefined>(undefined);
+  const [txAutoScan, setTxAutoScan] = useState(false);
 
   const [subModalOpen, setSubModalOpen] = useState(false);
   const [editingSub, setEditingSub] = useState<Subscription | null>(null);
 
   const [savingsModalOpen, setSavingsModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
+
+  const [debtModalOpen, setDebtModalOpen] = useState(false);
+  const [editingDebt, setEditingDebt] = useState<DebtItem | null>(null);
 
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
@@ -120,6 +137,19 @@ export function App() {
     };
   }, []);
 
+  // Global Cmd+K / Ctrl+K shortcut for Command Palette
+  useEffect(() => {
+    if (!user) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [user]);
+
   useEffect(() => {
     if (dataError) {
       showToast(dataError, 'danger');
@@ -134,18 +164,28 @@ export function App() {
   const handleOpenNewTx = useCallback(() => {
     setEditingTx(null);
     setTxDefaultDate(undefined);
+    setTxAutoScan(false);
+    setTxModalOpen(true);
+  }, []);
+
+  const handleOpenScanReceipt = useCallback(() => {
+    setEditingTx(null);
+    setTxDefaultDate(undefined);
+    setTxAutoScan(true);
     setTxModalOpen(true);
   }, []);
 
   const handleAddTxOnDate = useCallback((isoDate: string) => {
     setEditingTx(null);
     setTxDefaultDate(isoDate);
+    setTxAutoScan(false);
     setTxModalOpen(true);
   }, []);
 
   const handleEditTx = useCallback((tx: Transaction) => {
     setEditingTx(tx);
     setTxDefaultDate(undefined);
+    setTxAutoScan(false);
     setTxModalOpen(true);
   }, []);
 
@@ -337,6 +377,83 @@ export function App() {
     [deleteSavingsGoal, showToast]
   );
 
+  // Debts handlers
+  const handleOpenNewDebt = useCallback(() => {
+    setEditingDebt(null);
+    setDebtModalOpen(true);
+  }, []);
+
+  const handleEditDebt = useCallback((debt: DebtItem) => {
+    setEditingDebt(debt);
+    setDebtModalOpen(true);
+  }, []);
+
+  const handleSaveDebt = useCallback(
+    async (data: Omit<DebtItem, 'id'>, editingId?: string) => {
+      try {
+        if (editingId) {
+          await updateDebt(editingId, data);
+          showToast('Kayıt güncellendi.', 'success');
+        } else {
+          await addDebt(data);
+          showToast('Borç / alacak kaydı eklendi.', 'success');
+        }
+      } catch {
+        showToast('Kayıt kaydedilemedi.', 'danger');
+      }
+    },
+    [addDebt, updateDebt, showToast]
+  );
+
+  const handleSettleDebt = useCallback(
+    async (debt: DebtItem, alsoLogTransaction: boolean) => {
+      try {
+        await settleDebt(debt, alsoLogTransaction);
+        showToast(
+          alsoLogTransaction
+            ? `${debt.personName} kaydı kapatıldı ve işlemlere eklendi.`
+            : `${debt.personName} kaydı kapatıldı.`,
+          'success'
+        );
+      } catch {
+        showToast('Kayıt güncellenemedi.', 'danger');
+      }
+    },
+    [settleDebt, showToast]
+  );
+
+  const handleReopenDebt = useCallback(
+    async (debt: DebtItem) => {
+      try {
+        await reopenDebt(debt.id);
+        showToast(`${debt.personName} kaydı yeniden açıldı.`, 'info');
+      } catch {
+        showToast('Kayıt açılamadı.', 'danger');
+      }
+    },
+    [reopenDebt, showToast]
+  );
+
+  const handleRequestDeleteDebt = useCallback(
+    (debt: DebtItem) => {
+      setConfirmState({
+        title: 'Kaydı sil?',
+        description: `"${debt.personName} — ${debt.description}" kaydı kalıcı olarak silinecek.`,
+        confirmLabel: 'Sil',
+        tone: 'danger',
+        onConfirm: async () => {
+          try {
+            await deleteDebt(debt.id);
+            showToast('Kayıt silindi.', 'info');
+          } catch {
+            showToast('Kayıt silinirken hata oluştu.', 'danger');
+          }
+        },
+      });
+    },
+    [deleteDebt, showToast]
+  );
+
   const handleExportCSV = useCallback(() => {
     if (transactions.length === 0) {
       showToast('Dışa aktarılacak işlem bulunamadı.', 'danger');
@@ -354,7 +471,7 @@ export function App() {
     setConfirmState({
       title: 'Örnek verileri yükle?',
       description:
-        'Bu hesabınızdaki mevcut tüm gelir, gider, abonelik, bütçe ve tasarruf kayıtları sıfırlanacak ve Türkçe örnek veriler yüklenecektir.',
+        'Bu hesabınızdaki mevcut tüm gelir, gider, abonelik, bütçe, tasarruf ve borç/alacak kayıtları sıfırlanacak ve Türkçe örnek veriler yüklenecektir.',
       confirmLabel: 'Örnek Verileri Yükle',
       tone: 'warning',
       onConfirm: async () => {
@@ -407,6 +524,7 @@ export function App() {
           transactionCount={transactions.length}
           activeSubCount={analytics.activeSubscriptionsCount}
           savingsGoalCount={savingsGoals.length}
+          openDebtsCount={analytics.openDebtsCount}
           budgetAlertCount={budgetAlertCount}
           hasExceededBudget={analytics.exceededBudgetCount > 0}
           userEmail={userEmail}
@@ -429,6 +547,7 @@ export function App() {
             notifications={analytics.notifications}
             onNavigate={setActiveTab}
             onPrintReport={handlePrintReport}
+            onOpenCommandPalette={() => setCommandOpen(true)}
             mobileMenuOpen={mobileMenuOpen}
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
             onNewTransaction={handleOpenNewTx}
@@ -513,11 +632,31 @@ export function App() {
                   />
                 )}
 
+                {activeTab === 'debts' && (
+                  <DebtsView
+                    debts={debts}
+                    totalOwedToMe={analytics.totalOwedToMe}
+                    totalIOwe={analytics.totalIOwe}
+                    onAdd={handleOpenNewDebt}
+                    onEdit={handleEditDebt}
+                    onSettle={handleSettleDebt}
+                    onReopen={handleReopenDebt}
+                    onDelete={handleRequestDeleteDebt}
+                  />
+                )}
+
                 {activeTab === 'calendar' && (
                   <CalendarView
                     transactions={transactions}
                     subscriptions={subscriptions}
                     onAddTransactionOnDate={handleAddTxOnDate}
+                  />
+                )}
+
+                {activeTab === 'simulator' && (
+                  <SimulatorView
+                    initialSavingsHint={analytics.totalSaved}
+                    savingsGoals={savingsGoals}
                   />
                 )}
               </>
@@ -530,8 +669,12 @@ export function App() {
           open={txModalOpen}
           editingTransaction={editingTx}
           defaultDate={txDefaultDate}
+          autoTriggerScan={txAutoScan}
           onSave={handleSaveTx}
-          onClose={() => setTxModalOpen(false)}
+          onClose={() => {
+            setTxModalOpen(false);
+            setTxAutoScan(false);
+          }}
         />
 
         <SubscriptionModal
@@ -546,6 +689,29 @@ export function App() {
           editingGoal={editingGoal}
           onSave={handleSaveGoal}
           onClose={() => setSavingsModalOpen(false)}
+        />
+
+        <DebtModal
+          open={debtModalOpen}
+          editingDebt={editingDebt}
+          onSave={handleSaveDebt}
+          onClose={() => setDebtModalOpen(false)}
+        />
+
+        <CommandPalette
+          open={commandOpen}
+          onClose={() => setCommandOpen(false)}
+          transactions={transactions}
+          onNavigate={setActiveTab}
+          onNewTransaction={handleOpenNewTx}
+          onScanReceipt={handleOpenScanReceipt}
+          onNewSubscription={handleOpenNewSub}
+          onNewGoal={handleOpenNewGoal}
+          onNewDebt={handleOpenNewDebt}
+          onOpenAI={() => setAiOpen(true)}
+          onExportCSV={handleExportCSV}
+          onPrintReport={handlePrintReport}
+          onEditTransaction={handleEditTx}
         />
 
         <ConfirmDialog
@@ -564,9 +730,14 @@ export function App() {
 
         <FinAIAssistant
           userName={userName}
-          onDataMutated={() => {
+          open={aiOpen}
+          onOpenChange={setAiOpen}
+          onDataMutated={(summary) => {
             void refreshData();
-            showToast('FinAI işlemi veritabanına ekledi!', 'success');
+            showToast(
+              summary ? `FinAI güncelledi: ${summary}` : 'FinAI işlemi tamamladı!',
+              'success'
+            );
           }}
         />
       </div>

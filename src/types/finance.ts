@@ -62,13 +62,27 @@ export interface SavingsGoal {
   icon: SavingsGoalIcon;
 }
 
+export type DebtDirection = 'owed_to_me' | 'i_owe';
+
+export interface DebtItem {
+  id: string;
+  personName: string;
+  description: string;
+  amount: number;
+  direction: DebtDirection;
+  dueDate?: string; // YYYY-MM-DD
+  settled: boolean;
+}
+
 export type NavTab =
   | 'overview'
   | 'transactions'
   | 'subscriptions'
   | 'budgets'
   | 'savings'
-  | 'calendar';
+  | 'debts'
+  | 'calendar'
+  | 'simulator';
 
 export type CurrencyCode = 'TRY' | 'USD' | 'EUR';
 

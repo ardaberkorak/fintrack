@@ -5,7 +5,9 @@ import {
   Repeat,
   Target,
   PiggyBank,
+  Handshake,
   CalendarDays,
+  SlidersHorizontal,
   Plus,
   Download,
   Printer,
@@ -23,6 +25,7 @@ interface SidebarProps {
   transactionCount: number;
   activeSubCount: number;
   savingsGoalCount: number;
+  openDebtsCount: number;
   budgetAlertCount: number;
   hasExceededBudget: boolean;
   userEmail: string;
@@ -43,7 +46,9 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] =
   { id: 'subscriptions', label: 'Abonelikler', icon: Repeat },
   { id: 'budgets', label: 'Bütçe Hedefleri', icon: Target },
   { id: 'savings', label: 'Tasarruf Hedefleri', icon: PiggyBank },
+  { id: 'debts', label: 'Borç / Alacak', icon: Handshake },
   { id: 'calendar', label: 'Ödeme Takvimi', icon: CalendarDays },
+  { id: 'simulator', label: 'Simülatör', icon: SlidersHorizontal },
 ];
 
 function SidebarContent({
@@ -52,6 +57,7 @@ function SidebarContent({
   transactionCount,
   activeSubCount,
   savingsGoalCount,
+  openDebtsCount,
   budgetAlertCount,
   hasExceededBudget,
   userEmail,
@@ -70,6 +76,7 @@ function SidebarContent({
   transactionCount: number;
   activeSubCount: number;
   savingsGoalCount: number;
+  openDebtsCount: number;
   budgetAlertCount: number;
   hasExceededBudget: boolean;
   userEmail: string;
@@ -196,6 +203,17 @@ function SidebarContent({
                     {savingsGoalCount}
                   </span>
                 )}
+                {id === 'debts' && openDebtsCount > 0 && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+                      isActive
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {openDebtsCount}
+                  </span>
+                )}
                 {id === 'budgets' && budgetAlertCount > 0 && (
                   <span
                     className={`flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
@@ -302,6 +320,7 @@ export function Sidebar({
   transactionCount,
   activeSubCount,
   savingsGoalCount,
+  openDebtsCount,
   budgetAlertCount,
   hasExceededBudget,
   userEmail,
@@ -395,6 +414,7 @@ export function Sidebar({
     transactionCount,
     activeSubCount,
     savingsGoalCount,
+    openDebtsCount,
     budgetAlertCount,
     hasExceededBudget,
     userEmail,

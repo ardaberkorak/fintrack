@@ -1,0 +1,20 @@
+{
+  "name": "FinTrack — Kişisel Finans & Abonelik Paneli",
+  "short_name": "FinTrack",
+  "description": "Koyu temalı kişisel finans, abonelik, bütçe ve yapay zeka destekli takip paneli",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090e1a",
+  "theme_color": "#090e1a",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

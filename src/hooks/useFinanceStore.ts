@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import type {
   BudgetGoal,
   Category,
+  DebtDirection,
+  DebtItem,
   ExpenseCategory,
   FinancialHealthScore,
   NotificationItem,
@@ -99,6 +101,16 @@ interface DbSavingsGoalRow {
   icon: string;
 }
 
+interface DbDebtRow {
+  id: string;
+  person_name: string;
+  description: string;
+  amount: number | string;
+  direction: string;
+  due_date: string | null;
+  settled: boolean;
+}
+
 function mapTransactionRow(row: DbTransactionRow): Transaction {
   return {
     id: row.id,
@@ -136,6 +148,18 @@ function mapSavingsGoalRow(row: DbSavingsGoalRow): SavingsGoal {
   };
 }
 
+function mapDebtRow(row: DbDebtRow): DebtItem {
+  return {
+    id: row.id,
+    personName: row.person_name,
+    description: row.description,
+    amount: Number(row.amount),
+    direction: row.direction as DebtDirection,
+    dueDate: row.due_date ?? undefined,
+    settled: Boolean(row.settled),
+  };
+}
+
 function getPreviousMonthKey(monthKey: string): string {
   const [y, m] = monthKey.split('-').map(Number);
   if (!y || !m) return '';
@@ -148,6 +172,7 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [budgets, setBudgets] = useState<BudgetGoal[]>([]);
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
+  const [debts, setDebts] = useState<DebtItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,7 +182,7 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
     setLoading(true);
     setError(null);
 
-    const [txRes, subRes, budRes, goalRes] = await Promise.all([
+    const [txRes, subRes, budRes, goalRes, debtRes] = await Promise.all([
       supabase
         .from('transactions')
         .select('id, title, amount, type, category, date, note')
@@ -177,14 +202,21 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
         .select('id, title, target_amount, current_amount, deadline, color, icon')
         .eq('user_id', uid)
         .order('created_at', { ascending: true }),
+      supabase
+        .from('debts')
+        .select('id, person_name, description, amount, direction, due_date, settled')
+        .eq('user_id', uid)
+        .order('settled', { ascending: true })
+        .order('created_at', { ascending: false }),
     ]);
 
-    if (txRes.error || subRes.error || budRes.error || goalRes.error) {
+    if (txRes.error || subRes.error || budRes.error || goalRes.error || debtRes.error) {
       setError(
         txRes.error?.message ||
           subRes.error?.message ||
           budRes.error?.message ||
           goalRes.error?.message ||
+          debtRes.error?.message ||
           'Veriler yüklenirken bir hata oluştu.'
       );
     } else {
@@ -197,6 +229,7 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
         }))
       );
       setSavingsGoals((goalRes.data as DbSavingsGoalRow[]).map(mapSavingsGoalRow));
+      setDebts((debtRes.data as DbDebtRow[]).map(mapDebtRow));
     }
 
     setLoading(false);
@@ -208,6 +241,7 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
       setSubscriptions([]);
       setBudgets([]);
       setSavingsGoals([]);
+      setDebts([]);
       setLoading(false);
       return;
     }
@@ -499,6 +533,116 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
     [userId]
   );
 
+  // Debts CRUD
+  const addDebt = useCallback(
+    async (input: Omit<DebtItem, 'id'>) => {
+      if (!userId) return;
+      const { data, error: err } = await supabase
+        .from('debts')
+        .insert({
+          user_id: userId,
+          person_name: input.personName,
+          description: input.description,
+          amount: input.amount,
+          direction: input.direction,
+          due_date: input.dueDate || null,
+          settled: input.settled,
+        })
+        .select('id, person_name, description, amount, direction, due_date, settled')
+        .single();
+
+      if (err) throw err;
+      setDebts((prev) => [mapDebtRow(data as DbDebtRow), ...prev]);
+    },
+    [userId]
+  );
+
+  const updateDebt = useCallback(
+    async (id: string, input: Omit<DebtItem, 'id'>) => {
+      if (!userId) return;
+      const { data, error: err } = await supabase
+        .from('debts')
+        .update({
+          person_name: input.personName,
+          description: input.description,
+          amount: input.amount,
+          direction: input.direction,
+          due_date: input.dueDate || null,
+          settled: input.settled,
+        })
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select('id, person_name, description, amount, direction, due_date, settled')
+        .single();
+
+      if (err) throw err;
+      const updated = mapDebtRow(data as DbDebtRow);
+      setDebts((prev) => prev.map((d) => (d.id === id ? updated : d)));
+    },
+    [userId]
+  );
+
+  const settleDebt = useCallback(
+    async (debt: DebtItem, alsoLogTransaction: boolean) => {
+      if (!userId) return;
+      const { error: err } = await supabase
+        .from('debts')
+        .update({ settled: true })
+        .eq('id', debt.id)
+        .eq('user_id', userId);
+
+      if (err) throw err;
+      setDebts((prev) =>
+        prev.map((d) => (d.id === debt.id ? { ...d, settled: true } : d))
+      );
+
+      if (alsoLogTransaction) {
+        await addTransaction({
+          title:
+            debt.direction === 'owed_to_me'
+              ? `${debt.personName} Tahsilatı (${debt.description})`
+              : `${debt.personName} Borç Ödemesi (${debt.description})`,
+          amount: debt.amount,
+          type: debt.direction === 'owed_to_me' ? 'income' : 'expense',
+          category: 'Diğer',
+          date: toISODate(new Date()),
+          note: 'Borç / Alacak sekmesinden kapatıldı',
+        });
+      }
+    },
+    [userId, addTransaction]
+  );
+
+  const reopenDebt = useCallback(
+    async (id: string) => {
+      if (!userId) return;
+      const { error: err } = await supabase
+        .from('debts')
+        .update({ settled: false })
+        .eq('id', id)
+        .eq('user_id', userId);
+
+      if (err) throw err;
+      setDebts((prev) => prev.map((d) => (d.id === id ? { ...d, settled: false } : d)));
+    },
+    [userId]
+  );
+
+  const deleteDebt = useCallback(
+    async (id: string) => {
+      if (!userId) return;
+      const { error: err } = await supabase
+        .from('debts')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId);
+
+      if (err) throw err;
+      setDebts((prev) => prev.filter((d) => d.id !== id));
+    },
+    [userId]
+  );
+
   // Reset current user's database records to fresh Turkish mock data
   const resetToMockData = useCallback(async () => {
     if (!userId) return;
@@ -509,9 +653,10 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
       supabase.from('subscriptions').delete().eq('user_id', userId),
       supabase.from('budgets').delete().eq('user_id', userId),
       supabase.from('savings_goals').delete().eq('user_id', userId),
+      supabase.from('debts').delete().eq('user_id', userId),
     ]);
 
-    const [txIns, subIns, budIns, goalIns] = await Promise.all([
+    const [txIns, subIns, budIns, goalIns, debtIns] = await Promise.all([
       supabase
         .from('transactions')
         .insert(
@@ -565,10 +710,24 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
           }))
         )
         .select('id, title, target_amount, current_amount, deadline, color, icon'),
+      supabase
+        .from('debts')
+        .insert(
+          mock.debts.map((d) => ({
+            user_id: userId,
+            person_name: d.personName,
+            description: d.description,
+            amount: d.amount,
+            direction: d.direction,
+            due_date: d.dueDate ?? null,
+            settled: d.settled,
+          }))
+        )
+        .select('id, person_name, description, amount, direction, due_date, settled'),
     ]);
 
-    if (txIns.error || subIns.error || budIns.error || goalIns.error) {
-      throw txIns.error || subIns.error || budIns.error || goalIns.error;
+    if (txIns.error || subIns.error || budIns.error || goalIns.error || debtIns.error) {
+      throw txIns.error || subIns.error || budIns.error || goalIns.error || debtIns.error;
     }
 
     setTransactions((txIns.data as DbTransactionRow[]).map(mapTransactionRow));
@@ -580,6 +739,7 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
       }))
     );
     setSavingsGoals((goalIns.data as DbSavingsGoalRow[]).map(mapSavingsGoalRow));
+    setDebts((debtIns.data as DbDebtRow[]).map(mapDebtRow));
   }, [userId]);
 
   // Derived analytics (reacting to selectedMonthKey)
@@ -720,6 +880,15 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
     const completedGoalsCount = savingsGoals.filter(
       (g) => g.currentAmount >= g.targetAmount
     ).length;
+
+    const openDebts = debts.filter((d) => !d.settled);
+    const totalOwedToMe = openDebts
+      .filter((d) => d.direction === 'owed_to_me')
+      .reduce((sum, d) => sum + d.amount, 0);
+    const totalIOwe = openDebts
+      .filter((d) => d.direction === 'i_owe')
+      .reduce((sum, d) => sum + d.amount, 0);
+    const openDebtsCount = openDebts.length;
 
     // Financial Health Score (0 - 100)
     const savingsRatePct =
@@ -915,19 +1084,23 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
       totalSaved,
       totalSavingsTarget,
       completedGoalsCount,
+      totalOwedToMe,
+      totalIOwe,
+      openDebtsCount,
       healthScore,
       smartInsights,
       notifications,
       recentTransactions,
       selectedMonthTransactions,
     };
-  }, [transactions, subscriptions, budgets, savingsGoals, selectedMonthKey]);
+  }, [transactions, subscriptions, budgets, savingsGoals, debts, selectedMonthKey]);
 
   return {
     transactions,
     subscriptions,
     budgets,
     savingsGoals,
+    debts,
     loading,
     error,
     analytics,
@@ -945,6 +1118,11 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
     updateSavingsGoal,
     contributeToSavingsGoal,
     deleteSavingsGoal,
+    addDebt,
+    updateDebt,
+    settleDebt,
+    reopenDebt,
+    deleteDebt,
     resetToMockData,
   };
 }
