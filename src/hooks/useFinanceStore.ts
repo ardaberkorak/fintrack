@@ -214,6 +214,11 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
     void fetchAll(userId);
   }, [userId, fetchAll]);
 
+  const refreshData = useCallback(async () => {
+    if (!userId) return;
+    await fetchAll(userId);
+  }, [userId, fetchAll]);
+
   // Transaction CRUD
   const addTransaction = useCallback(
     async (input: Omit<Transaction, 'id'>) => {
@@ -926,6 +931,7 @@ export function useFinanceStore(user: User | null, selectedMonthKey: string) {
     loading,
     error,
     analytics,
+    refreshData,
     addTransaction,
     updateTransaction,
     deleteTransaction,

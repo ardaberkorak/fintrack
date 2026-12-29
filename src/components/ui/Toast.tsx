@@ -16,7 +16,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="pointer-events-none fixed right-5 bottom-5 z-50 flex max-w-sm flex-col gap-2"
+      className="no-print pointer-events-none fixed right-5 bottom-20 z-50 flex max-w-sm flex-col gap-2"
     >
       {toast && (
         <div

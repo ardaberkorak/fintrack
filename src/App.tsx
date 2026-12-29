@@ -14,6 +14,7 @@ import { TransactionModal } from './components/modals/TransactionModal';
 import { SubscriptionModal } from './components/modals/SubscriptionModal';
 import { SavingsModal } from './components/modals/SavingsModal';
 import { PrintReport } from './components/report/PrintReport';
+import { FinAIAssistant } from './components/ai/FinAIAssistant';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/ui/Toast';
 import { useFinanceStore } from './hooks/useFinanceStore';
@@ -72,6 +73,7 @@ export function App() {
     loading: dataLoading,
     error: dataError,
     analytics,
+    refreshData,
     addTransaction,
     updateTransaction,
     deleteTransaction,
@@ -559,6 +561,14 @@ export function App() {
         />
 
         <Toast toast={toast} onDismiss={() => setToast(null)} />
+
+        <FinAIAssistant
+          userName={userName}
+          onDataMutated={() => {
+            void refreshData();
+            showToast('FinAI işlemi veritabanına ekledi!', 'success');
+          }}
+        />
       </div>
 
       {/* Printable A4 PDF Report */}
