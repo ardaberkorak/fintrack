@@ -10,6 +10,8 @@ import {
   Smartphone,
   ArrowRight,
   CheckCircle2,
+  Users,
+  GraduationCap,
 } from 'lucide-react';
 
 interface MobileLandingProps {
@@ -224,6 +226,54 @@ export function MobileLanding({ onOpenLogin, onOpenRegister }: MobileLandingProp
               Özel ikonuyla gerçek bir mobil uygulama gibi tam ekran açılır.
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Compact Project Team Section */}
+      <section className="px-4 pb-6">
+        <div className="mb-3 flex items-center justify-between px-1">
+          <h2 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+            Proje Ekibi
+          </h2>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+            <Users className="h-3 w-3" aria-hidden="true" />
+            Grup Fintrack
+          </span>
+        </div>
+        <div className="space-y-2.5">
+          {[
+            {
+              initials: 'AB',
+              name: 'Arda Berk Orak',
+              department: 'Ön-Yüz Yazılım Geliştirme',
+              role: 'Sistem Mimarisi, Supabase RLS, FinAI & CI/CD',
+              avatarCls: 'border-emerald-500/25 bg-emerald-500/15 text-emerald-300',
+            },
+            {
+              initials: 'ŞA',
+              name: 'Şevval Aksu',
+              department: 'Ön-Yüz Yazılım Geliştirme',
+              role: 'Arayüz & UX Tasarımı, Finansal Modüller & Dokümantasyon',
+              avatarCls: 'border-sky-500/25 bg-sky-500/15 text-sky-300',
+            },
+          ].map((member) => (
+            <article key={member.name} className="fin-card flex items-center gap-3 rounded-2xl p-3.5">
+              <div
+                aria-hidden="true"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-extrabold ${member.avatarCls}`}
+              >
+                {member.initials}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-white">{member.name}</p>
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                  <GraduationCap className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{member.department}</span>
+                </p>
+                <p className="mt-0.5 text-[10px] text-slate-400">{member.role}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 

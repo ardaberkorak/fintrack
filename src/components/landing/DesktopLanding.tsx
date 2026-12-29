@@ -15,6 +15,8 @@ import {
   FileText,
   Smartphone,
   Globe,
+  Users,
+  GraduationCap,
 } from 'lucide-react';
 
 interface DesktopLandingProps {
@@ -57,6 +59,9 @@ export function DesktopLanding({ onOpenLogin, onOpenRegister }: DesktopLandingPr
             </a>
             <a href="#nasil-calisir" className="transition-colors hover:text-emerald-300">
               Nasıl Çalışır?
+            </a>
+            <a href="#ekip" className="transition-colors hover:text-emerald-300">
+              Ekip
             </a>
           </nav>
 
@@ -479,6 +484,61 @@ export function DesktopLanding({ onOpenLogin, onOpenRegister }: DesktopLandingPr
         </div>
       </section>
 
+      {/* Project Team Section */}
+      <section id="ekip" className="mx-auto max-w-[1280px] px-8 pt-4 pb-16">
+        <div className="mb-8 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            Grup Fintrack
+          </span>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-white">
+            Proje Ekibi
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">
+            FinTrack&apos;i tasarlayan ve geliştiren ekip üyeleri
+          </p>
+        </div>
+
+        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-6">
+          {[
+            {
+              initials: 'AB',
+              name: 'Arda Berk Orak',
+              department: 'Ön-Yüz Yazılım Geliştirme',
+              role: 'Sistem Mimarisi, Supabase RLS, FinAI & CI/CD',
+              avatarCls: 'border-emerald-500/25 bg-emerald-500/15 text-emerald-300',
+            },
+            {
+              initials: 'ŞA',
+              name: 'Şevval Aksu',
+              department: 'Ön-Yüz Yazılım Geliştirme',
+              role: 'Arayüz & UX Tasarımı, Finansal Modüller & Dokümantasyon',
+              avatarCls: 'border-sky-500/25 bg-sky-500/15 text-sky-300',
+            },
+          ].map((member) => (
+            <article
+              key={member.name}
+              className="fin-card fin-card-interactive flex items-center gap-4 rounded-2xl p-6"
+            >
+              <div
+                aria-hidden="true"
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border font-mono text-lg font-extrabold ${member.avatarCls}`}
+              >
+                {member.initials}
+              </div>
+              <div className="min-w-0">
+                <h3 className="truncate text-lg font-bold text-white">{member.name}</h3>
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+                  <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{member.department}</span>
+                </p>
+                <p className="mt-1.5 text-xs text-slate-400">{member.role}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section className="mx-auto max-w-[1280px] px-8 pt-6 pb-20">
         <div className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/60 via-slate-900/90 to-slate-950 p-12 text-center">
@@ -517,7 +577,7 @@ export function DesktopLanding({ onOpenLogin, onOpenRegister }: DesktopLandingPr
             <span className="font-bold text-slate-300">FinTrack</span>
             <span>· Kişisel Finans & Abonelik Paneli</span>
           </div>
-          <span>Supabase PostgreSQL · Gemini AI · React</span>
+          <span>Grup Fintrack · Ön-Yüz Yazılım Geliştirme</span>
         </div>
       </footer>
     </div>
