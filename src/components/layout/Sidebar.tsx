@@ -11,7 +11,6 @@ import {
   Plus,
   Download,
   Printer,
-  RotateCcw,
   X,
   LogOut,
   Shield,
@@ -38,7 +37,6 @@ interface SidebarProps {
   onNewTransaction: () => void;
   onExportCSV: () => void;
   onPrintReport: () => void;
-  onRequestReset: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
 }
@@ -72,7 +70,6 @@ function SidebarContent({
   onNewTransaction,
   onExportCSV,
   onPrintReport,
-  onRequestReset,
   showCloseButton,
   onClose,
 }: {
@@ -93,7 +90,6 @@ function SidebarContent({
   onNewTransaction: () => void;
   onExportCSV: () => void;
   onPrintReport: () => void;
-  onRequestReset: () => void;
   showCloseButton?: boolean;
   onClose?: () => void;
 }) {
@@ -324,17 +320,6 @@ function SidebarContent({
           <Printer className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           Aylık PDF Raporu
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            onClose?.();
-            onRequestReset();
-          }}
-          className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-200"
-        >
-          <RotateCcw className="h-4 w-4 text-amber-400" aria-hidden="true" />
-          Örnek Verileri Yükle
-        </button>
 
         {/* Signed-in User Card */}
         <div className="mt-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-3">
@@ -388,7 +373,6 @@ export function Sidebar({
   onNewTransaction,
   onExportCSV,
   onPrintReport,
-  onRequestReset,
   mobileOpen,
   onMobileClose,
 }: SidebarProps) {
@@ -484,7 +468,6 @@ export function Sidebar({
     onNewTransaction,
     onExportCSV,
     onPrintReport,
-    onRequestReset,
   };
 
   return (

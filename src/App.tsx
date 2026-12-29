@@ -101,7 +101,6 @@ export function App() {
     settleDebt,
     reopenDebt,
     deleteDebt,
-    resetToMockData,
   } = useFinanceStore(user, selectedMonthKey);
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
@@ -471,24 +470,6 @@ export function App() {
     window.print();
   }, []);
 
-  const handleRequestReset = useCallback(() => {
-    setConfirmState({
-      title: 'Örnek verileri yükle?',
-      description:
-        'Bu hesabınızdaki mevcut tüm gelir, gider, abonelik, bütçe, tasarruf ve borç/alacak kayıtları sıfırlanacak ve Türkçe örnek veriler yüklenecektir.',
-      confirmLabel: 'Örnek Verileri Yükle',
-      tone: 'warning',
-      onConfirm: async () => {
-        try {
-          await resetToMockData();
-          showToast('Örnek veriler veritabanına yüklendi.', 'success');
-        } catch {
-          showToast('Örnek veriler yüklenirken hata oluştu.', 'danger');
-        }
-      },
-    });
-  }, [resetToMockData, showToast]);
-
   if (authLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4">
@@ -555,7 +536,6 @@ export function App() {
           onNewTransaction={handleOpenNewTx}
           onExportCSV={handleExportCSV}
           onPrintReport={handlePrintReport}
-          onRequestReset={handleRequestReset}
           mobileOpen={mobileMenuOpen}
           onMobileClose={() => setMobileMenuOpen(false)}
         />
