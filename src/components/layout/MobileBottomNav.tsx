@@ -1,4 +1,4 @@
-import { LayoutDashboard, ArrowLeftRight, Plus, Target, Grid2x2 } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Plus, Target, CalendarDays } from 'lucide-react';
 import type { NavTab } from '../../types/finance';
 
 interface MobileBottomNavProps {
@@ -7,7 +7,6 @@ interface MobileBottomNavProps {
   hasExceededBudget: boolean;
   onSelectTab: (tab: NavTab) => void;
   onNewTransaction: () => void;
-  onOpenMore: () => void;
 }
 
 export function MobileBottomNav({
@@ -16,15 +15,7 @@ export function MobileBottomNav({
   hasExceededBudget,
   onSelectTab,
   onNewTransaction,
-  onOpenMore,
 }: MobileBottomNavProps) {
-  const isMoreActive =
-    activeTab === 'subscriptions' ||
-    activeTab === 'savings' ||
-    activeTab === 'debts' ||
-    activeTab === 'calendar' ||
-    activeTab === 'simulator';
-
   const navBtnCls = (active: boolean) =>
     `relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-semibold transition-colors ${
       active ? 'text-emerald-400' : 'text-slate-400 active:text-slate-200'
@@ -87,12 +78,12 @@ export function MobileBottomNav({
 
       <button
         type="button"
-        onClick={onOpenMore}
-        aria-label="Diğer sayfalar menüsü"
-        className={navBtnCls(isMoreActive)}
+        onClick={() => onSelectTab('calendar')}
+        aria-current={activeTab === 'calendar' ? 'page' : undefined}
+        className={navBtnCls(activeTab === 'calendar')}
       >
-        <Grid2x2 className="h-5 w-5" aria-hidden="true" />
-        <span>Diğer</span>
+        <CalendarDays className="h-5 w-5" aria-hidden="true" />
+        <span>Takvim</span>
       </button>
     </nav>
   );

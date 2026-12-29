@@ -734,7 +734,6 @@ export function App() {
           hasExceededBudget={analytics.exceededBudgetCount > 0}
           onSelectTab={setActiveTab}
           onNewTransaction={handleOpenNewTx}
-          onOpenMore={() => setMobileMenuOpen(true)}
         />
 
         <FinAIAssistant
