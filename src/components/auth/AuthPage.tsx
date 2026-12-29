@@ -5,7 +5,6 @@ import {
   User as UserIcon,
   LogIn,
   UserPlus,
-  Sparkles,
   AlertCircle,
   CheckCircle2,
   ShieldCheck,
@@ -42,14 +41,6 @@ export function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
-
-  const handleFillAdmin = () => {
-    setMode('login');
-    setEmail('admin@fintrack.app');
-    setPassword('FinTrack2026!');
-    setErrorMsg(null);
-    setInfoMsg(null);
-  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -278,30 +269,6 @@ export function AuthPage() {
               )}
             </button>
           </form>
-
-          {/* Presentation / Admin quick-fill */}
-          <div className="mt-6 border-t border-slate-800/80 pt-5">
-            <button
-              type="button"
-              onClick={handleFillAdmin}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5 text-left transition-colors hover:border-emerald-500/45 hover:bg-emerald-500/14"
-            >
-              <span className="flex items-center gap-2.5">
-                <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                <span>
-                  <span className="block text-xs font-bold text-emerald-200">
-                    Admin (Sunum) Hesabını Doldur
-                  </span>
-                  <span className="block font-mono text-[11px] text-slate-400">
-                    admin@fintrack.app · Hazır örnek veriler
-                  </span>
-                </span>
-              </span>
-              <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                Doldur
-              </span>
-            </button>
-          </div>
         </div>
 
         {/* Security Footer */}
