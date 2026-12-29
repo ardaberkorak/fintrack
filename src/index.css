@@ -189,9 +189,14 @@ dialog.fin-dialog::backdrop {
 
 /* Form validation after interaction (:user-invalid / :user-valid) */
 .fin-input {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  height: 2.625rem;
+  -webkit-appearance: none;
+  appearance: none;
   border-radius: 0.75rem;
   border: 1px solid rgba(148, 163, 184, 0.2);
   background: rgba(9, 14, 26, 0.85);
@@ -203,6 +208,31 @@ dialog.fin-dialog::backdrop {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
+select.fin-input {
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 1rem;
+}
+
+input[type="date"].fin-input {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  line-height: 1;
+}
+
+input[type="date"].fin-input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+input[type="date"].fin-input::-webkit-calendar-picker-indicator {
+  opacity: 0.7;
+  cursor: pointer;
+}
+
 @media (max-width: 639px) {
   dialog.fin-dialog {
     width: calc(100vw - 1.25rem);
@@ -212,7 +242,16 @@ dialog.fin-dialog::backdrop {
 
   .fin-input {
     font-size: 16px;
-    padding: 0.45rem 0.7rem;
+    height: 2.5rem;
+    padding: 0 0.7rem;
+  }
+
+  select.fin-input {
+    padding-right: 1.85rem;
+  }
+
+  input[type="date"].fin-input {
+    padding: 0 0.6rem;
   }
 }
 

@@ -347,7 +347,7 @@ export function TransactionModal({
         </div>
 
         {/* Amount & Date */}
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <div className="grid grid-cols-2 items-start gap-2.5 sm:gap-4">
           <div className="min-w-0">
             <label htmlFor={`${formId}-amount`} className="mb-1 block text-[11px] font-semibold text-slate-300 sm:mb-1.5 sm:text-xs">
               Tutar (₺) <span className="text-rose-400">*</span>
@@ -393,13 +393,13 @@ export function TransactionModal({
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="fin-input font-mono tabular-nums"
+              className="fin-input tabular-nums"
             />
           </div>
         </div>
 
         {/* Category & Note (side-by-side on mobile to avoid vertical scrolling) */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1 sm:gap-4">
+        <div className="grid grid-cols-2 items-start gap-2.5 sm:grid-cols-1 sm:gap-4">
           <div className="min-w-0">
             <label htmlFor={`${formId}-category`} className="mb-1 block text-[11px] font-semibold text-slate-300 sm:mb-1.5 sm:text-xs">
               Kategori
