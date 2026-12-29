@@ -186,6 +186,7 @@ export function OverviewView({
 }: OverviewViewProps) {
   const { formatMoney, formatCompactMoney } = useDisplayPreferences();
   const [chartMode, setChartMode] = useState<'bar' | 'area'>('bar');
+  const [showAllInsightsMobile, setShowAllInsightsMobile] = useState(false);
 
   const topBudgets = [...budgetStatuses]
     .sort((a, b) => b.percentage - a.percentage)
@@ -197,26 +198,26 @@ export function OverviewView({
   const dashOffset = circumference - (Math.min(100, Math.max(0, healthScore.total)) / 100) * circumference;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top 4 KPI Summary Cards */}
-      <section aria-label="Özet metrikler" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="fin-card fin-card-interactive animate-reveal reveal-delay-1 relative overflow-hidden rounded-2xl p-5">
+      <section aria-label="Özet metrikler" className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+        <article className="fin-card fin-card-interactive animate-reveal reveal-delay-1 relative overflow-hidden rounded-2xl p-3 sm:p-5">
           <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-emerald-500/10 blur-2xl" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[10px] font-semibold tracking-wide text-slate-400 uppercase sm:text-xs">
               Toplam Bakiye
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/12 text-emerald-400">
-              <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/12 text-emerald-400 sm:h-9 sm:w-9 sm:rounded-xl">
+              <Wallet className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
             </div>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-white tabular-nums">
+          <p className="mt-2 truncate font-mono text-base font-bold tracking-tight text-white tabular-nums sm:mt-3 sm:text-2xl">
             {formatMoney(totalBalance)}
           </p>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">Dönem net</span>
+          <div className="mt-2 flex items-center justify-between gap-1.5 sm:mt-3">
+            <span className="text-[10px] text-slate-400 sm:text-xs">Net</span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums sm:px-2 sm:text-[11px] ${
                 monthlyNet >= 0
                   ? 'bg-emerald-500/15 text-emerald-300'
                   : 'bg-rose-500/15 text-rose-300'
@@ -228,40 +229,40 @@ export function OverviewView({
           </div>
         </article>
 
-        <article className="fin-card fin-card-interactive animate-reveal reveal-delay-2 relative overflow-hidden rounded-2xl p-5">
+        <article className="fin-card fin-card-interactive animate-reveal reveal-delay-2 relative overflow-hidden rounded-2xl p-3 sm:p-5">
           <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-emerald-500/12 blur-2xl" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[10px] font-semibold tracking-wide text-slate-400 uppercase sm:text-xs">
               Dönem Geliri
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/12 text-emerald-400">
-              <TrendingUp className="h-4.5 w-4.5" aria-hidden="true" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/12 text-emerald-400 sm:h-9 sm:w-9 sm:rounded-xl">
+              <TrendingUp className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
             </div>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-emerald-300 tabular-nums">
+          <p className="mt-2 truncate font-mono text-base font-bold tracking-tight text-emerald-300 tabular-nums sm:mt-3 sm:text-2xl">
             {formatMoney(monthlyIncome)}
           </p>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">Önceki aya göre</span>
+          <div className="mt-2 flex items-center justify-between gap-1.5 sm:mt-3">
+            <span className="hidden text-xs text-slate-400 sm:inline">Önceki aya göre</span>
             <DeltaBadge pct={incomeChangePct} />
           </div>
         </article>
 
-        <article className="fin-card fin-card-interactive animate-reveal reveal-delay-3 relative overflow-hidden rounded-2xl p-5">
+        <article className="fin-card fin-card-interactive animate-reveal reveal-delay-3 relative overflow-hidden rounded-2xl p-3 sm:p-5">
           <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-rose-500/12 blur-2xl" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[10px] font-semibold tracking-wide text-slate-400 uppercase sm:text-xs">
               Dönem Gideri
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/12 text-rose-400">
-              <TrendingDown className="h-4.5 w-4.5" aria-hidden="true" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/25 bg-rose-500/12 text-rose-400 sm:h-9 sm:w-9 sm:rounded-xl">
+              <TrendingDown className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
             </div>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-rose-300 tabular-nums">
+          <p className="mt-2 truncate font-mono text-base font-bold tracking-tight text-rose-300 tabular-nums sm:mt-3 sm:text-2xl">
             {formatMoney(monthlyExpense)}
           </p>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">Önceki aya göre</span>
+          <div className="mt-2 flex items-center justify-between gap-1.5 sm:mt-3">
+            <span className="hidden text-xs text-slate-400 sm:inline">Önceki aya göre</span>
             <DeltaBadge pct={expenseChangePct} invertColors />
           </div>
         </article>
@@ -276,35 +277,35 @@ export function OverviewView({
               onNavigate('subscriptions');
             }
           }}
-          className="fin-card fin-card-interactive animate-reveal reveal-delay-4 relative cursor-pointer overflow-hidden rounded-2xl p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          className="fin-card fin-card-interactive animate-reveal reveal-delay-4 relative cursor-pointer overflow-hidden rounded-2xl p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:p-5"
         >
           <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-sky-500/10 blur-2xl" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
-              Yaklaşan Abonelikler
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[10px] font-semibold tracking-wide text-slate-400 uppercase sm:text-xs">
+              Abonelikler
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/12 text-sky-400">
-              <Repeat className="h-4.5 w-4.5" aria-hidden="true" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sky-500/25 bg-sky-500/12 text-sky-400 sm:h-9 sm:w-9 sm:rounded-xl">
+              <Repeat className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
             </div>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-white tabular-nums">
+          <p className="mt-2 truncate font-mono text-base font-bold tracking-tight text-white tabular-nums sm:mt-3 sm:text-2xl">
             {formatMoney(monthlySubscriptionCost)}
-            <span className="ml-1 font-sans text-xs font-medium text-slate-400">/ay</span>
+            <span className="ml-0.5 font-sans text-[10px] font-medium text-slate-400 sm:ml-1 sm:text-xs">/ay</span>
           </p>
-          <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="mt-2 flex items-center justify-between gap-1 sm:mt-3 sm:gap-2">
             {nextSubscription ? (
               <>
-                <span className="truncate text-xs text-slate-400">
-                  Sıradaki: <strong className="text-slate-200">{nextSubscription.name}</strong>
+                <span className="truncate text-[10px] text-slate-400 sm:text-xs">
+                  <strong className="text-slate-200">{nextSubscription.name}</strong>
                 </span>
-                <span className="shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-300 tabular-nums">
+                <span className="shrink-0 rounded-full bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300 tabular-nums sm:px-2 sm:text-[11px]">
                   {formatCountdownLabel(nextSubscription.daysRemaining)}
                 </span>
               </>
             ) : (
-              <span className="text-xs text-slate-500">
+              <span className="text-[10px] text-slate-500 sm:text-xs">
                 {activeSubscriptionsCount === 0
-                  ? 'Aktif abonelik yok'
+                  ? 'Aktif yok'
                   : `${activeSubscriptionsCount} aktif`}
               </span>
             )}
@@ -313,21 +314,21 @@ export function OverviewView({
       </section>
 
       {/* Financial Health Score + Smart Insights */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="fin-card animate-reveal reveal-delay-2 flex flex-col justify-between rounded-2xl p-5 sm:p-6 lg:col-span-5">
+      <section className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="fin-card animate-reveal reveal-delay-2 flex flex-col justify-between rounded-2xl p-3.5 sm:p-6 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Gauge className="h-4.5 w-4.5 text-emerald-400" aria-hidden="true" />
-              <h3 className="text-base font-bold text-white">Finansal Sağlık Skoru</h3>
+              <Gauge className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-white sm:text-base">Finansal Sağlık Skoru</h3>
             </div>
-            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${scoreTone.badge}`}>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold sm:px-2.5 sm:text-[11px] ${scoreTone.badge}`}>
               {healthScore.label}
             </span>
           </div>
 
-          <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row">
+          <div className="mt-3.5 flex flex-row items-center gap-3.5 sm:mt-5 sm:gap-5">
             {/* Circular SVG Gauge */}
-            <div className="relative h-28 w-28 shrink-0">
+            <div className="relative h-20 w-20 shrink-0 sm:h-28 sm:w-28">
               <svg viewBox="0 0 112 112" className="h-full w-full -rotate-90">
                 <circle
                   cx="56"
@@ -408,60 +409,72 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="fin-card animate-reveal reveal-delay-3 rounded-2xl p-5 sm:p-6 lg:col-span-7">
-          <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="fin-card animate-reveal reveal-delay-3 rounded-2xl p-3.5 sm:p-6 lg:col-span-7">
+          <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4.5 w-4.5 text-amber-300" aria-hidden="true" />
-              <h3 className="text-base font-bold text-white">Akıllı Finans Öngörüleri</h3>
+              <Sparkles className="h-4 w-4 text-amber-300 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-white sm:text-base">Akıllı Finans Öngörüleri</h3>
             </div>
-            <span className="text-[11px] font-medium text-slate-400">Otomatik analiz</span>
+            <span className="text-[10px] font-medium text-slate-400 sm:text-[11px]">Otomatik</span>
           </div>
 
           {smartInsights.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-800 py-8 text-center text-xs text-slate-400">
+            <p className="rounded-xl border border-dashed border-slate-800 py-6 text-center text-xs text-slate-400 sm:py-8">
               İşlem ekledikçe kişiselleştirilmiş finans önerileri burada görünecek.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {smartInsights.slice(0, 4).map((ins) => {
-                const style =
-                  ins.tone === 'positive'
-                    ? 'border-emerald-500/25 bg-emerald-500/8'
-                    : ins.tone === 'danger'
-                      ? 'border-rose-500/30 bg-rose-500/10'
-                      : ins.tone === 'warning'
-                        ? 'border-amber-500/30 bg-amber-500/10'
-                        : 'border-sky-500/25 bg-sky-500/8';
-                return (
-                  <div key={ins.id} className={`rounded-xl border p-3.5 ${style}`}>
-                    <div className="flex items-start gap-2.5">
-                      {ins.tone === 'positive' ? (
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                      ) : ins.tone === 'danger' ? (
-                        <OctagonAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-                      ) : ins.tone === 'warning' ? (
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-                      ) : (
-                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-100">{ins.title}</p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-                          {ins.description}
-                        </p>
+            <>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
+                {smartInsights.slice(0, 4).map((ins, i) => {
+                  const style =
+                    ins.tone === 'positive'
+                      ? 'border-emerald-500/25 bg-emerald-500/8'
+                      : ins.tone === 'danger'
+                        ? 'border-rose-500/30 bg-rose-500/10'
+                        : ins.tone === 'warning'
+                          ? 'border-amber-500/30 bg-amber-500/10'
+                          : 'border-sky-500/25 bg-sky-500/8';
+                  const hideOnMobile = !showAllInsightsMobile && i >= 2 ? 'hidden sm:block' : '';
+                  return (
+                    <div key={ins.id} className={`rounded-xl border p-2.5 sm:p-3.5 ${style} ${hideOnMobile}`}>
+                      <div className="flex items-start gap-2 sm:gap-2.5">
+                        {ins.tone === 'positive' ? (
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                        ) : ins.tone === 'danger' ? (
+                          <OctagonAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                        ) : ins.tone === 'warning' ? (
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                        ) : (
+                          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-100">{ins.title}</p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-slate-300 sm:mt-1 sm:leading-relaxed">
+                            {ins.description}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+              {smartInsights.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllInsightsMobile((p) => !p)}
+                  className="mt-2.5 w-full rounded-lg border border-slate-800 bg-slate-900/60 py-1.5 text-[11px] font-semibold text-slate-300 sm:hidden"
+                >
+                  {showAllInsightsMobile ? 'Daha az göster' : `Tüm öngörüleri gör (${smartInsights.length})`}
+                </button>
+              )}
+            </>
           )}
         </div>
       </section>
 
       {/* Charts Row */}
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="fin-card animate-reveal reveal-delay-3 rounded-2xl p-5 sm:p-6 xl:col-span-7">
+      <section className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-12">
+        <div className="fin-card animate-reveal reveal-delay-3 rounded-2xl p-3.5 sm:p-6 xl:col-span-7">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-white">
@@ -518,7 +531,7 @@ export function OverviewView({
             </div>
           </div>
 
-          <div className="h-[300px] w-full">
+          <div className="h-[215px] w-full sm:h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               {chartMode === 'bar' ? (
                 <BarChart data={monthlySeries} margin={{ top: 8, right: 6, left: -12, bottom: 0 }} barGap={6}>
@@ -596,7 +609,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="fin-card animate-reveal reveal-delay-4 flex flex-col rounded-2xl p-5 sm:p-6 xl:col-span-5">
+        <div className="fin-card animate-reveal reveal-delay-4 flex flex-col rounded-2xl p-3.5 sm:p-6 xl:col-span-5">
           <div className="mb-3">
             <h3 className="text-base font-bold text-white">
               Kategoriye Göre Harcama Dağılımı
@@ -610,7 +623,7 @@ export function OverviewView({
             </div>
           ) : (
             <div className="flex flex-1 flex-col justify-between gap-4">
-              <div className="relative h-[220px] w-full">
+              <div className="relative h-[185px] w-full sm:h-[220px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -640,7 +653,7 @@ export function OverviewView({
                 </div>
               </div>
 
-              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <ul className="grid grid-cols-2 gap-1.5 sm:gap-2">
                 {categoryBreakdown.map((cat) => (
                   <li
                     key={cat.name}
@@ -665,8 +678,8 @@ export function OverviewView({
       </section>
 
       {/* Bottom Insights Row: Recent Transactions + Budget Pulse */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="fin-card animate-reveal reveal-delay-4 rounded-2xl p-5 sm:p-6 lg:col-span-7">
+      <section className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="fin-card animate-reveal reveal-delay-4 rounded-2xl p-3.5 sm:p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-white">Dönem İşlemleri</h3>
@@ -741,7 +754,7 @@ export function OverviewView({
           )}
         </div>
 
-        <div className="fin-card animate-reveal reveal-delay-5 rounded-2xl p-5 sm:p-6 lg:col-span-5">
+        <div className="fin-card animate-reveal reveal-delay-5 rounded-2xl p-3.5 sm:p-6 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-white">Bütçe Nabzı</h3>

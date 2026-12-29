@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { Loader2, Wallet } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
+import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { AuthPage } from './components/auth/AuthPage';
 import { OverviewView } from './components/views/OverviewView';
 import { TransactionsView } from './components/views/TransactionsView';
@@ -521,6 +522,8 @@ export function App() {
         <Sidebar
           activeTab={activeTab}
           onSelectTab={setActiveTab}
+          selectedMonthKey={selectedMonthKey}
+          onSelectMonthKey={setSelectedMonthKey}
           transactionCount={transactions.length}
           activeSubCount={analytics.activeSubscriptionsCount}
           savingsGoalCount={savingsGoals.length}
@@ -550,10 +553,9 @@ export function App() {
             onOpenCommandPalette={() => setCommandOpen(true)}
             mobileMenuOpen={mobileMenuOpen}
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
-            onNewTransaction={handleOpenNewTx}
           />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-6">
             {dataLoading ? (
               <div className="flex flex-col items-center justify-center py-28 text-slate-400">
                 <Loader2 className="mb-3 h-7 w-7 animate-spin text-emerald-400" aria-hidden="true" />
@@ -727,6 +729,15 @@ export function App() {
         />
 
         <Toast toast={toast} onDismiss={() => setToast(null)} />
+
+        <MobileBottomNav
+          activeTab={activeTab}
+          budgetAlertCount={budgetAlertCount}
+          hasExceededBudget={analytics.exceededBudgetCount > 0}
+          onSelectTab={setActiveTab}
+          onNewTransaction={handleOpenNewTx}
+          onOpenMore={() => setMobileMenuOpen(true)}
+        />
 
         <FinAIAssistant
           userName={userName}

@@ -90,9 +90,9 @@ export function CalendarView({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+    <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-12">
       {/* Calendar Grid */}
-      <section className="fin-card animate-reveal rounded-2xl p-4 sm:p-6 xl:col-span-8">
+      <section className="fin-card animate-reveal rounded-2xl p-3 sm:p-6 xl:col-span-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-extrabold tracking-tight text-white">
@@ -159,7 +159,7 @@ export function CalendarView({
         <div className="grid grid-cols-7 gap-1.5">
           {cells.map((day, idx) => {
             if (day === null) {
-              return <div key={`empty-${idx}`} className="min-h-[60px] rounded-xl sm:min-h-[82px]" />;
+              return <div key={`empty-${idx}`} className="min-h-[46px] rounded-xl sm:min-h-[82px]" />;
             }
 
             const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -180,7 +180,7 @@ export function CalendarView({
                 key={iso}
                 type="button"
                 onClick={() => setSelectedISO(iso)}
-                className={`group flex min-h-[62px] flex-col items-start justify-between rounded-xl border p-1.5 text-left transition-all sm:min-h-[84px] sm:p-2 ${
+                className={`group flex min-h-[48px] flex-col items-start justify-between rounded-xl border p-1.5 text-left transition-all sm:min-h-[84px] sm:p-2 ${
                   isSelected
                     ? 'border-emerald-500/70 bg-emerald-500/12 ring-1 ring-emerald-500/40'
                     : isToday

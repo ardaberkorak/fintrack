@@ -17,11 +17,15 @@ import {
   LogOut,
   Shield,
 } from 'lucide-react';
-import type { NavTab } from '../../types/finance';
+import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
+import type { CurrencyCode, NavTab } from '../../types/finance';
+import { getLastNMonths } from '../../utils/formatters';
 
 interface SidebarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
+  selectedMonthKey: string;
+  onSelectMonthKey: (key: string) => void;
   transactionCount: number;
   activeSubCount: number;
   savingsGoalCount: number;
@@ -54,6 +58,8 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] =
 function SidebarContent({
   activeTab,
   onSelectTab,
+  selectedMonthKey,
+  onSelectMonthKey,
   transactionCount,
   activeSubCount,
   savingsGoalCount,
@@ -73,6 +79,8 @@ function SidebarContent({
 }: {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
+  selectedMonthKey: string;
+  onSelectMonthKey: (key: string) => void;
   transactionCount: number;
   activeSubCount: number;
   savingsGoalCount: number;
@@ -90,8 +98,11 @@ function SidebarContent({
   showCloseButton?: boolean;
   onClose?: () => void;
 }) {
+  const { currency, setCurrency } = useDisplayPreferences();
+  const monthOptions = getLastNMonths(6).reverse();
+
   return (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col justify-between p-3.5 lg:p-4">
       <div>
         {/* Brand */}
         <div className="mb-6 flex items-center justify-between px-2 pt-1">
@@ -121,6 +132,51 @@ function SidebarContent({
             </button>
           )}
         </div>
+
+        {/* Mobile-only compact Period & Currency strip */}
+        {showCloseButton && (
+          <div className="mb-4 rounded-xl border border-slate-800/90 bg-slate-950/60 p-2.5">
+            <p className="mb-2 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+              Dönem & Para Birimi
+            </p>
+            <div className="flex items-center gap-2">
+              <select
+                value={selectedMonthKey}
+                onChange={(e) => onSelectMonthKey(e.target.value)}
+                aria-label="Dönem ayı seç"
+                className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-200 focus:border-emerald-500 focus:outline-none"
+              >
+                {monthOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key} className="bg-slate-900">
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <div className="flex shrink-0 rounded-lg border border-slate-800 bg-slate-900 p-0.5">
+                {(
+                  [
+                    { code: 'TRY', sym: '₺' },
+                    { code: 'USD', sym: '$' },
+                    { code: 'EUR', sym: '€' },
+                  ] as { code: CurrencyCode; sym: string }[]
+                ).map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setCurrency(c.code)}
+                    className={`rounded-md px-2 py-1 font-mono text-xs font-bold ${
+                      currency === c.code
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'text-slate-400'
+                    }`}
+                  >
+                    {c.sym}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Primary CTA */}
         <button
@@ -317,6 +373,8 @@ function SidebarContent({
 export function Sidebar({
   activeTab,
   onSelectTab,
+  selectedMonthKey,
+  onSelectMonthKey,
   transactionCount,
   activeSubCount,
   savingsGoalCount,
@@ -411,6 +469,8 @@ export function Sidebar({
   const sharedProps = {
     activeTab,
     onSelectTab,
+    selectedMonthKey,
+    onSelectMonthKey,
     transactionCount,
     activeSubCount,
     savingsGoalCount,

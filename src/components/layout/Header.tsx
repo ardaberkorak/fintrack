@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Menu,
-  Plus,
   CalendarDays,
   Eye,
   EyeOff,
@@ -27,7 +26,6 @@ interface HeaderProps {
   onOpenCommandPalette: () => void;
   mobileMenuOpen: boolean;
   onOpenMobileMenu: () => void;
-  onNewTransaction: () => void;
 }
 
 const TAB_META: Record<NavTab, { title: string; subtitle: string }> = {
@@ -81,7 +79,6 @@ export function Header({
   onOpenCommandPalette,
   mobileMenuOpen,
   onOpenMobileMenu,
-  onNewTransaction,
 }: HeaderProps) {
   const { currency, setCurrency, privacyMode, togglePrivacyMode, ratesLive } =
     useDisplayPreferences();
@@ -110,21 +107,21 @@ export function Header({
   }, [notifOpen]);
 
   return (
-    <header className="no-print sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 bg-[#090e1a]/82 px-4 py-3.5 backdrop-blur-xl sm:px-6 lg:px-8">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="no-print sticky top-0 z-20 flex flex-nowrap items-center justify-between gap-2 border-b border-slate-800/70 bg-[#090e1a]/86 px-3.5 py-2.5 backdrop-blur-xl sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Menüyü aç"
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-nav-drawer"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 text-slate-300 transition-colors hover:border-slate-700 hover:text-white lg:hidden"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 text-slate-300 transition-colors hover:border-slate-700 hover:text-white lg:hidden"
         >
-          <Menu className="h-5 w-5" aria-hidden="true" />
+          <Menu className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
 
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-extrabold tracking-tight text-white sm:text-2xl">
+          <h2 className="truncate text-base font-extrabold tracking-tight text-white sm:text-2xl">
             {meta.title}
           </h2>
           <p className="hidden truncate text-xs text-slate-400 md:block">
@@ -133,7 +130,7 @@ export function Header({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
         {/* Command Palette Trigger */}
         <button
           type="button"
@@ -197,7 +194,7 @@ export function Header({
           aria-pressed={privacyMode}
           aria-label={privacyMode ? 'Tutarları göster' : 'Tutarları gizle (Gizlilik modu)'}
           title={privacyMode ? 'Gizlilik Modu Açık' : 'Gizlilik Modu'}
-          className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+          className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-colors sm:h-9 sm:w-9 ${
             privacyMode
               ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
               : 'border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-white'
@@ -218,19 +215,19 @@ export function Header({
             aria-expanded={notifOpen}
             aria-label="Bildirimler"
             title="Bildirim Merkezi"
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/80 text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+            className="relative flex h-8 w-8 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/80 text-slate-300 transition-colors hover:border-slate-700 hover:text-white sm:h-9 sm:w-9"
           >
             <Bell className="h-4 w-4" aria-hidden="true" />
             {notifications.length > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold text-white shadow">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[9px] font-bold text-white shadow sm:h-4.5 sm:min-w-[18px] sm:text-[10px]">
                 {notifications.length}
               </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="fixed right-3 left-3 top-[68px] z-40 rounded-2xl border border-slate-700/80 bg-slate-950/96 p-3 shadow-2xl backdrop-blur-xl sm:absolute sm:top-11 sm:right-0 sm:left-auto sm:w-80">
-              <div className="mb-2 flex items-center justify-between px-2 pb-2 border-b border-slate-800">
+            <div className="fixed right-3 left-3 top-[60px] z-40 rounded-2xl border border-slate-700/80 bg-slate-950/96 p-3 shadow-2xl backdrop-blur-xl sm:absolute sm:top-11 sm:right-0 sm:left-auto sm:w-80">
+              <div className="mb-2 flex items-center justify-between border-b border-slate-800 px-2 pb-2">
                 <span className="text-xs font-bold text-white">Bildirim Merkezi</span>
                 <span className="font-mono text-[11px] text-slate-400">
                   {notifications.length} uyarı
@@ -277,7 +274,7 @@ export function Header({
           )}
         </div>
 
-        {/* PDF Report Print Button */}
+        {/* PDF Report Print Button (desktop) */}
         <button
           type="button"
           onClick={onPrintReport}
@@ -287,16 +284,6 @@ export function Header({
         >
           <Printer className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
           PDF
-        </button>
-
-        {/* Quick Mobile Add */}
-        <button
-          type="button"
-          onClick={onNewTransaction}
-          className="flex h-9 items-center gap-1 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition-all hover:bg-emerald-400 active:scale-[0.98] sm:hidden"
-        >
-          <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
-          Ekle
         </button>
       </div>
     </header>

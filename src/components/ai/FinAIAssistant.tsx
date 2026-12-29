@@ -176,11 +176,11 @@ export function FinAIAssistant({
   };
 
   return (
-    <div className="no-print fixed right-4 bottom-4 z-30 flex flex-col items-end sm:right-5 sm:bottom-5">
+    <div className="no-print fixed right-3 bottom-[76px] z-30 flex flex-col items-end sm:right-4 lg:right-5 lg:bottom-5">
       {open && (
         <section
           aria-label="FinAI Yapay Zeka Asistanı"
-          className="mb-3 flex h-[min(590px,calc(100dvh-6rem))] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0d1424]/96 shadow-2xl shadow-black/70 backdrop-blur-xl animate-reveal"
+          className="mb-2.5 flex h-[min(520px,calc(100dvh-9.5rem))] w-[min(420px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0d1424]/96 shadow-2xl shadow-black/70 backdrop-blur-xl animate-reveal lg:mb-3 lg:h-[min(590px,calc(100dvh-6rem))] lg:w-[min(420px,calc(100vw-2rem))]"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/70 px-4 py-3.5">
@@ -376,7 +376,7 @@ export function FinAIAssistant({
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         aria-label={open ? 'FinAI asistanını kapat' : 'FinAI asistanını aç'}
-        className="group flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-4 text-sm font-extrabold text-slate-950 shadow-xl shadow-emerald-950/70 transition-all hover:scale-[1.03] hover:brightness-105 active:scale-95"
+        className="group flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-3 text-xs font-extrabold text-slate-950 shadow-xl shadow-emerald-950/70 transition-all hover:scale-[1.03] hover:brightness-105 active:scale-95 lg:h-12 lg:gap-2 lg:px-4 lg:text-sm"
       >
         {open ? (
           <X className="h-4.5 w-4.5" strokeWidth={2.5} aria-hidden="true" />

@@ -75,10 +75,10 @@ export function SavingsView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* KPI Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="fin-card animate-reveal reveal-delay-1 relative overflow-hidden rounded-2xl p-5">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+        <article className="fin-card animate-reveal reveal-delay-1 relative overflow-hidden rounded-2xl p-3.5 sm:p-5">
           <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-emerald-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
@@ -94,7 +94,7 @@ export function SavingsView({
           <p className="mt-2 text-xs text-slate-400">{goals.length} aktif kumbara</p>
         </article>
 
-        <article className="fin-card animate-reveal reveal-delay-2 relative overflow-hidden rounded-2xl p-5">
+        <article className="fin-card animate-reveal reveal-delay-2 relative overflow-hidden rounded-2xl p-3.5 sm:p-5">
           <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-sky-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
@@ -112,7 +112,7 @@ export function SavingsView({
           </p>
         </article>
 
-        <article className="fin-card animate-reveal reveal-delay-3 relative overflow-hidden rounded-2xl p-5">
+        <article className="fin-card animate-reveal reveal-delay-3 relative overflow-hidden rounded-2xl p-3.5 sm:p-5">
           <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-violet-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
@@ -133,7 +133,7 @@ export function SavingsView({
           </div>
         </article>
 
-        <article className="fin-card animate-reveal reveal-delay-4 relative overflow-hidden rounded-2xl p-5">
+        <article className="fin-card animate-reveal reveal-delay-4 relative overflow-hidden rounded-2xl p-3.5 sm:p-5">
           <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-amber-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">

@@ -77,10 +77,10 @@ export function SimulatorView({ initialSavingsHint, savingsGoals }: SimulatorVie
   }, [savingsGoals, habit1Year]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top 3 KPI Results */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <article className="fin-card animate-reveal reveal-delay-1 rounded-2xl p-5">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
+        <article className="fin-card animate-reveal reveal-delay-1 rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
               Toplam Anapara
@@ -95,7 +95,7 @@ export function SimulatorView({ initialSavingsHint, savingsGoals }: SimulatorVie
           </p>
         </article>
 
-        <article className="fin-card animate-reveal reveal-delay-2 rounded-2xl p-5">
+        <article className="fin-card animate-reveal reveal-delay-2 rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
               Bileşik Getiri Kazancı
@@ -110,7 +110,7 @@ export function SimulatorView({ initialSavingsHint, savingsGoals }: SimulatorVie
           </p>
         </article>
 
-        <article className="fin-card animate-reveal reveal-delay-3 !border-emerald-500/35 rounded-2xl p-5">
+        <article className="fin-card animate-reveal reveal-delay-3 col-span-2 !border-emerald-500/35 rounded-2xl p-3.5 sm:p-5 md:col-span-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
               {years} Yıl Sonu Toplam
@@ -247,7 +247,7 @@ export function SimulatorView({ initialSavingsHint, savingsGoals }: SimulatorVie
             </div>
           </div>
 
-          <div className="h-[310px] w-full">
+          <div className="h-[230px] w-full sm:h-[310px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={series} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <defs>

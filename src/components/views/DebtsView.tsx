@@ -57,10 +57,10 @@ export function DebtsView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* KPI Cards */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <article className="fin-card animate-reveal reveal-delay-1 relative overflow-hidden rounded-2xl p-5">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
+        <article className="fin-card animate-reveal reveal-delay-1 relative overflow-hidden rounded-2xl p-3.5 sm:p-5">
           <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-emerald-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
@@ -76,7 +76,7 @@ export function DebtsView({
           <p className="mt-2 text-xs text-slate-400">{counts.owed_to_me} açık alacak</p>
         </article>
 
-        <article className="fin-card animate-reveal reveal-delay-2 relative overflow-hidden rounded-2xl p-5">
+        <article className="fin-card animate-reveal reveal-delay-2 relative overflow-hidden rounded-2xl p-3.5 sm:p-5">
           <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-rose-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
@@ -92,7 +92,7 @@ export function DebtsView({
           <p className="mt-2 text-xs text-slate-400">{counts.i_owe} açık borç</p>
         </article>
 
-        <article className="fin-card animate-reveal reveal-delay-3 relative overflow-hidden rounded-2xl p-5">
+        <article className="fin-card animate-reveal reveal-delay-3 relative col-span-2 overflow-hidden rounded-2xl p-3.5 sm:p-5 md:col-span-1">
           <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-sky-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">

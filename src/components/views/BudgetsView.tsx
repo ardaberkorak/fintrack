@@ -50,9 +50,9 @@ export function BudgetsView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Overall Summary Card */}
-      <section className="fin-card animate-reveal rounded-2xl p-5 sm:p-6">
+      <section className="fin-card animate-reveal rounded-2xl p-3.5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h3 className="text-base font-bold text-white">Toplam Aylık Bütçe Durumu</h3>
@@ -113,7 +113,7 @@ export function BudgetsView({
       </section>
 
       {/* Category Budget Cards */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
         {budgetStatuses.map((item, idx) => {
           const isEditing = editingCategory === item.category;
           const isExceeded = item.status === 'exceeded';
@@ -134,7 +134,7 @@ export function BudgetsView({
           return (
             <article
               key={item.category}
-              className={`fin-card fin-card-interactive animate-reveal flex flex-col justify-between rounded-2xl p-5 ${borderAccent}`}
+              className={`fin-card fin-card-interactive animate-reveal flex flex-col justify-between rounded-2xl p-4 sm:p-5 ${borderAccent}`}
               style={{ animationDelay: `${idx * 45}ms` }}
             >
               <div>

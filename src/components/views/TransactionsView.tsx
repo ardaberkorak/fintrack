@@ -70,9 +70,9 @@ export function TransactionsView({
     searchQuery.trim() !== '' || typeFilter !== 'all' || categoryFilter !== 'all';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Toolbar */}
-      <section className="fin-card animate-reveal rounded-2xl p-4 sm:p-5">
+      <section className="fin-card animate-reveal rounded-2xl p-3.5 sm:p-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
             {/* Search */}
@@ -161,10 +161,11 @@ export function TransactionsView({
             <button
               type="button"
               onClick={onExportCSV}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-200"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-200 sm:px-3.5"
             >
               <Download className="h-4 w-4 text-sky-400" aria-hidden="true" />
-              CSV İndir
+              <span className="sm:hidden">CSV</span>
+              <span className="hidden sm:inline">CSV İndir</span>
             </button>
             <button
               type="button"
