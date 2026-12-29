@@ -184,7 +184,8 @@ export function OverviewView({
   smartInsights,
   onNavigate,
 }: OverviewViewProps) {
-  const { formatMoney, formatCompactMoney } = useDisplayPreferences();
+  const { formatMoney, formatCompactMoney, theme } = useDisplayPreferences();
+  const isLight = theme === 'light';
   const [chartMode, setChartMode] = useState<'bar' | 'area'>('bar');
   const [showAllInsightsMobile, setShowAllInsightsMobile] = useState(false);
 
@@ -335,7 +336,7 @@ export function OverviewView({
                   cy="56"
                   r={radius}
                   fill="none"
-                  stroke="rgba(51,65,85,0.65)"
+                  stroke={isLight ? 'rgba(15,23,42,0.1)' : 'rgba(51,65,85,0.65)'}
                   strokeWidth="10"
                 />
                 <circle
@@ -535,24 +536,24 @@ export function OverviewView({
             <ResponsiveContainer width="100%" height="100%">
               {chartMode === 'bar' ? (
                 <BarChart data={monthlySeries} margin={{ top: 8, right: 6, left: -12, bottom: 0 }} barGap={6}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.1)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.1)'} vertical={false} />
                   <XAxis
                     dataKey="month"
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 12 }}
+                    stroke={isLight ? '#94a3b8' : '#64748b'}
+                    tick={{ fill: isLight ? '#475569' : '#94a3b8', fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    stroke={isLight ? '#94a3b8' : '#64748b'}
+                    tick={{ fill: isLight ? '#475569' : '#94a3b8', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => formatCompactMoney(Number(v))}
                   />
                   <Tooltip
                     content={<MonthlyTooltip formatMoney={formatMoney} />}
-                    cursor={{ fill: 'rgba(148,163,184,0.06)' }}
+                    cursor={{ fill: isLight ? 'rgba(15,23,42,0.04)' : 'rgba(148,163,184,0.06)' }}
                   />
                   <Bar dataKey="gelir" name="Gelir" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={28} />
                   <Bar dataKey="gider" name="Gider" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={28} />
@@ -569,17 +570,17 @@ export function OverviewView({
                       <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.1)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.1)'} vertical={false} />
                   <XAxis
                     dataKey="month"
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 12 }}
+                    stroke={isLight ? '#94a3b8' : '#64748b'}
+                    tick={{ fill: isLight ? '#475569' : '#94a3b8', fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    stroke={isLight ? '#94a3b8' : '#64748b'}
+                    tick={{ fill: isLight ? '#475569' : '#94a3b8', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => formatCompactMoney(Number(v))}
@@ -635,7 +636,7 @@ export function OverviewView({
                       innerRadius={62}
                       outerRadius={92}
                       paddingAngle={3}
-                      stroke="rgba(9,14,26,0.9)"
+                      stroke={isLight ? '#ffffff' : 'rgba(9,14,26,0.9)'}
                       strokeWidth={2}
                     >
                       {categoryBreakdown.map((entry) => (

@@ -14,6 +14,8 @@ import {
   X,
   LogOut,
   Shield,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
 import type { CurrencyCode, NavTab } from '../../types/finance';
@@ -93,7 +95,7 @@ function SidebarContent({
   showCloseButton?: boolean;
   onClose?: () => void;
 }) {
-  const { currency, setCurrency } = useDisplayPreferences();
+  const { currency, setCurrency, theme, setTheme } = useDisplayPreferences();
   const monthOptions = getLastNMonths(6).reverse();
 
   const isMobile = Boolean(showCloseButton);
@@ -147,44 +149,89 @@ function SidebarContent({
           )}
         </div>
 
-        {/* Mobile-only compact 1-line Period & Currency strip */}
+        {/* Mobile-only compact 1-line Period & Currency strip + Theme switcher */}
         {isMobile && (
-          <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-slate-800/90 bg-slate-950/60 p-1.5">
-            <select
-              value={selectedMonthKey}
-              onChange={(e) => onSelectMonthKey(e.target.value)}
-              aria-label="Dönem ayı seç"
-              className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-200 focus:border-emerald-500 focus:outline-none"
-            >
-              {monthOptions.map((opt) => (
-                <option key={opt.key} value={opt.key} className="bg-slate-900">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <div className="flex shrink-0 rounded-lg border border-slate-800 bg-slate-900 p-0.5">
-              {(
-                [
-                  { code: 'TRY', sym: '₺' },
-                  { code: 'USD', sym: '$' },
-                  { code: 'EUR', sym: '€' },
-                ] as { code: CurrencyCode; sym: string }[]
-              ).map((c) => (
+          <>
+            <div className="mb-2 flex items-center gap-1.5 rounded-xl border border-slate-800/90 bg-slate-950/60 p-1.5">
+              <select
+                value={selectedMonthKey}
+                onChange={(e) => onSelectMonthKey(e.target.value)}
+                aria-label="Dönem ayı seç"
+                className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-200 focus:border-emerald-500 focus:outline-none"
+              >
+                {monthOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key} className="bg-slate-900">
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <div className="flex shrink-0 rounded-lg border border-slate-800 bg-slate-900 p-0.5">
+                {(
+                  [
+                    { code: 'TRY', sym: '₺' },
+                    { code: 'USD', sym: '$' },
+                    { code: 'EUR', sym: '€' },
+                  ] as { code: CurrencyCode; sym: string }[]
+                ).map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setCurrency(c.code)}
+                    className={`rounded-md px-2 py-1 font-mono text-xs font-bold ${
+                      currency === c.code
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'text-slate-400'
+                    }`}
+                  >
+                    {c.sym}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-950/60 px-2.5 py-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+                {theme === 'light' ? (
+                  <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                )}
+                Tema
+              </span>
+              <div
+                role="group"
+                aria-label="Tema seçici"
+                className="flex shrink-0 rounded-lg border border-slate-800 bg-slate-900 p-0.5"
+              >
                 <button
-                  key={c.code}
                   type="button"
-                  onClick={() => setCurrency(c.code)}
-                  className={`rounded-md px-2 py-1 font-mono text-xs font-bold ${
-                    currency === c.code
+                  onClick={() => setTheme('light')}
+                  aria-pressed={theme === 'light'}
+                  className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    theme === 'light'
                       ? 'bg-emerald-500/20 text-emerald-300'
                       : 'text-slate-400'
                   }`}
                 >
-                  {c.sym}
+                  <Sun className="h-3 w-3" aria-hidden="true" />
+                  Açık
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  aria-pressed={theme === 'dark'}
+                  className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    theme === 'dark'
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  <Moon className="h-3 w-3" aria-hidden="true" />
+                  Koyu
+                </button>
+              </div>
             </div>
-          </div>
+          </>
         )}
 
         {/* Primary CTA (desktop sidebar only; mobile uses bottom bar + button) */}
@@ -529,7 +576,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop persistent sidebar */}
-      <aside className="no-print sticky top-0 hidden h-screen w-[268px] shrink-0 border-r border-slate-800/80 bg-[#0d1424]/92 backdrop-blur-xl lg:block">
+      <aside className="no-print sticky top-0 hidden h-screen w-[268px] shrink-0 border-r border-slate-800/80 bg-[var(--bg-sidebar-glass)] backdrop-blur-xl lg:block">
         <SidebarContent {...sharedProps} />
       </aside>
 

@@ -32,7 +32,7 @@ export function MobileLanding({ onOpenLogin, onOpenRegister }: MobileLandingProp
   return (
     <div className="min-h-screen w-full pb-24 lg:hidden">
       {/* Minimal Sticky Top Bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800/70 bg-[#090e1a]/85 px-4 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800/70 bg-[var(--bg-header)] px-4 py-3 backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
           <img
             src="./icon-192.png"
@@ -228,7 +228,7 @@ export function MobileLanding({ onOpenLogin, onOpenRegister }: MobileLandingProp
       </section>
 
       {/* Sticky Bottom CTA Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800/90 bg-[#090e1a]/92 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800/90 bg-[var(--bg-bottom-nav)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
           <button
             type="button"

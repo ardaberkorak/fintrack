@@ -35,7 +35,7 @@ export function DesktopLanding({ onOpenLogin, onOpenRegister }: DesktopLandingPr
   return (
     <div className="hidden min-h-screen w-full lg:block">
       {/* Sticky Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[#090e1a]/78 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[var(--bg-header)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between px-8 py-4">
           <div className="flex items-center gap-3">
             <img
@@ -510,7 +510,7 @@ export function DesktopLanding({ onOpenLogin, onOpenRegister }: DesktopLandingPr
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/70 bg-[#070b14]/80">
+      <footer className="border-t border-slate-800/70 bg-[var(--bg-footer)]">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between px-8 py-6 text-xs text-slate-500">
           <div className="flex items-center gap-2.5">
             <img src="./icon-192.png" alt="" className="h-6 w-6 rounded-md object-cover" />

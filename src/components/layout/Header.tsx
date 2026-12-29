@@ -11,6 +11,8 @@ import {
   Repeat,
   CheckCircle2,
   Search,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
 import type { CurrencyCode, NavTab, NotificationItem } from '../../types/finance';
@@ -80,7 +82,7 @@ export function Header({
   mobileMenuOpen,
   onOpenMobileMenu,
 }: HeaderProps) {
-  const { currency, setCurrency, privacyMode, togglePrivacyMode, ratesLive } =
+  const { currency, setCurrency, theme, setTheme, privacyMode, togglePrivacyMode, ratesLive } =
     useDisplayPreferences();
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -107,7 +109,7 @@ export function Header({
   }, [notifOpen]);
 
   return (
-    <header className="no-print sticky top-0 z-20 flex flex-nowrap items-center justify-between gap-2 border-b border-slate-800/70 bg-[#090e1a]/86 px-3.5 py-2.5 backdrop-blur-xl sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+    <header className="no-print sticky top-0 z-20 flex flex-nowrap items-center justify-between gap-2 border-b border-slate-800/70 bg-[var(--bg-header)] px-3.5 py-2.5 backdrop-blur-xl sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <button
           type="button"
@@ -165,6 +167,42 @@ export function Header({
               {c.symbol}
             </button>
           ))}
+        </div>
+
+        {/* Desktop Theme Switcher */}
+        <div
+          role="group"
+          aria-label="Tema seçici"
+          className="hidden items-center rounded-xl border border-slate-800 bg-slate-900/80 p-0.5 lg:flex"
+        >
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            aria-pressed={theme === 'light'}
+            aria-label="Açık mod"
+            title="Açık Mod"
+            className={`flex h-7.5 w-8 items-center justify-center rounded-lg transition-colors ${
+              theme === 'light'
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'text-slate-400 hover:text-slate-100'
+            }`}
+          >
+            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            aria-pressed={theme === 'dark'}
+            aria-label="Koyu mod"
+            title="Koyu Mod"
+            className={`flex h-7.5 w-8 items-center justify-center rounded-lg transition-colors ${
+              theme === 'dark'
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'text-slate-400 hover:text-slate-100'
+            }`}
+          >
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
 
         {/* Period Month Selector */}

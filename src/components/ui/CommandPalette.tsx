@@ -17,6 +17,8 @@ import {
   CalendarDays,
   SlidersHorizontal,
   X,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
 import type { NavTab, Transaction } from '../../types/finance';
@@ -61,7 +63,8 @@ export function CommandPalette({
   onPrintReport,
   onEditTransaction,
 }: CommandPaletteProps) {
-  const { privacyMode, togglePrivacyMode, setCurrency, formatMoney } = useDisplayPreferences();
+  const { privacyMode, togglePrivacyMode, setCurrency, formatMoney, theme, toggleTheme } =
+    useDisplayPreferences();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -112,6 +115,7 @@ export function CommandPalette({
       { id: 'act-goal', group: 'Aksiyonlar', label: 'Yeni Tasarruf Hedefi', icon: PiggyBank, run: onNewGoal },
       { id: 'act-debt', group: 'Aksiyonlar', label: 'Yeni Borç / Alacak Ekle', icon: Handshake, run: onNewDebt },
       { id: 'act-priv', group: 'Aksiyonlar', label: privacyMode ? 'Gizlilik Modunu Kapat' : 'Gizlilik Modunu Aç', hint: 'Tutarları maskele', icon: privacyMode ? Eye : EyeOff, run: togglePrivacyMode },
+      { id: 'act-theme', group: 'Aksiyonlar', label: theme === 'dark' ? 'Açık Moda Geç' : 'Koyu Moda Geç', hint: 'Görünüm', icon: theme === 'dark' ? Sun : Moon, run: toggleTheme },
       { id: 'act-try', group: 'Aksiyonlar', label: 'Para Birimi: Türk Lirası (₺)', icon: SlidersHorizontal, run: () => setCurrency('TRY') },
       { id: 'act-usd', group: 'Aksiyonlar', label: 'Para Birimi: ABD Doları ($)', icon: SlidersHorizontal, run: () => setCurrency('USD') },
       { id: 'act-eur', group: 'Aksiyonlar', label: 'Para Birimi: Euro (€)', icon: SlidersHorizontal, run: () => setCurrency('EUR') },
@@ -159,6 +163,8 @@ export function CommandPalette({
     transactions,
     privacyMode,
     togglePrivacyMode,
+    theme,
+    toggleTheme,
     setCurrency,
     formatMoney,
     onNavigate,

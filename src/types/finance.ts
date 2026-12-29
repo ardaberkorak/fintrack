@@ -86,6 +86,8 @@ export type NavTab =
 
 export type CurrencyCode = 'TRY' | 'USD' | 'EUR';
 
+export type ThemeMode = 'dark' | 'light';
+
 export interface NotificationItem {
   id: string;
   title: string;

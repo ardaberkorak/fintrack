@@ -180,7 +180,7 @@ export function FinAIAssistant({
       {open && (
         <section
           aria-label="FinAI Yapay Zeka Asistanı"
-          className="mb-2.5 flex h-[min(520px,calc(100dvh-9.5rem))] w-[min(420px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0d1424]/96 shadow-2xl shadow-black/70 backdrop-blur-xl animate-reveal lg:mb-3 lg:h-[min(590px,calc(100dvh-6rem))] lg:w-[min(420px,calc(100vw-2rem))]"
+          className="mb-2.5 flex h-[min(520px,calc(100dvh-9.5rem))] w-[min(420px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[var(--bg-ai-panel)] shadow-2xl shadow-black/70 backdrop-blur-xl animate-reveal lg:mb-3 lg:h-[min(590px,calc(100dvh-6rem))] lg:w-[min(420px,calc(100vw-2rem))]"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/70 px-4 py-3.5">

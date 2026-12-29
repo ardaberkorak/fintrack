@@ -24,7 +24,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobil alt menü"
-      className="no-print fixed inset-x-0 bottom-0 z-25 grid grid-cols-5 items-end border-t border-slate-800/90 bg-[#0b1222]/94 px-1 pt-1 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-25 grid grid-cols-5 items-end border-t border-slate-800/90 bg-[var(--bg-bottom-nav)] px-1 pt-1 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
     >
       <button
         type="button"
@@ -51,7 +51,7 @@ export function MobileBottomNav({
           type="button"
           onClick={onNewTransaction}
           aria-label="Yeni işlem ekle"
-          className="-mt-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-lg shadow-emerald-950/80 ring-4 ring-[#090e1a] transition-transform active:scale-95"
+          className="-mt-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-lg shadow-emerald-950/80 ring-4 ring-[var(--bg-canvas)] transition-transform active:scale-95"
         >
           <Plus className="h-6 w-6" strokeWidth={2.7} aria-hidden="true" />
         </button>
@@ -67,7 +67,7 @@ export function MobileBottomNav({
           <Target className="h-5 w-5" aria-hidden="true" />
           {budgetAlertCount > 0 && (
             <span
-              className={`absolute -top-0.5 -right-1 h-2 w-2 rounded-full ring-2 ring-[#0b1222] ${
+              className={`absolute -top-0.5 -right-1 h-2 w-2 rounded-full ring-2 ring-[var(--bg-bottom-nav-solid)] ${
                 hasExceededBudget ? 'bg-rose-400' : 'bg-amber-400'
               }`}
             />

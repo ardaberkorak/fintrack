@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { CurrencyCode } from '../types/finance';
+import type { CurrencyCode, ThemeMode } from '../types/finance';
 
 interface ExchangeRates {
   TRY: number;
@@ -30,6 +30,9 @@ const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
 interface DisplayPreferencesContextValue {
   currency: CurrencyCode;
   setCurrency: (c: CurrencyCode) => void;
+  theme: ThemeMode;
+  setTheme: (next: ThemeMode) => void;
+  toggleTheme: () => void;
   privacyMode: boolean;
   togglePrivacyMode: () => void;
   rates: ExchangeRates;
@@ -44,6 +47,18 @@ const DisplayPreferencesContext = createContext<DisplayPreferencesContextValue |
 
 const PREF_CURRENCY_KEY = 'fintrack_pref_currency';
 const PREF_PRIVACY_KEY = 'fintrack_pref_privacy';
+const PREF_THEME_KEY = 'fintrack_pref_theme';
+
+function applyThemeToDocument(next: ThemeMode) {
+  const root = document.documentElement;
+  root.dataset.theme = next;
+  root.classList.toggle('dark', next === 'dark');
+  root.classList.toggle('light', next === 'light');
+  const csMeta = document.querySelector('meta[name="color-scheme"]');
+  if (csMeta) csMeta.setAttribute('content', next);
+  const tcMeta = document.querySelector('meta[name="theme-color"]');
+  if (tcMeta) tcMeta.setAttribute('content', next === 'light' ? '#f4f7fb' : '#090e1a');
+}
 
 export function DisplayPreferencesProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => {
@@ -63,6 +78,30 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
       return false;
     }
   });
+
+  const [theme, setThemeState] = useState<ThemeMode>(() => {
+    try {
+      const saved = window.localStorage.getItem(PREF_THEME_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // ignore
+    }
+    return 'dark';
+  });
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === PREF_THEME_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
+        setThemeState(e.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const [rates, setRates] = useState<ExchangeRates>(FALLBACK_RATES);
   const [ratesLive, setRatesLive] = useState(false);
@@ -95,6 +134,27 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
     } catch {
       // ignore
     }
+  }, []);
+
+  const setTheme = useCallback((next: ThemeMode) => {
+    setThemeState(next);
+    try {
+      window.localStorage.setItem(PREF_THEME_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      try {
+        window.localStorage.setItem(PREF_THEME_KEY, next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const togglePrivacyMode = useCallback(() => {
@@ -152,6 +212,9 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
     () => ({
       currency,
       setCurrency,
+      theme,
+      setTheme,
+      toggleTheme,
       privacyMode,
       togglePrivacyMode,
       rates,
@@ -164,6 +227,9 @@ export function DisplayPreferencesProvider({ children }: { children: ReactNode }
     [
       currency,
       setCurrency,
+      theme,
+      setTheme,
+      toggleTheme,
       privacyMode,
       togglePrivacyMode,
       rates,

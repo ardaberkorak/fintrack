@@ -31,7 +31,8 @@ const RATE_PRESETS = [
 ];
 
 export function SimulatorView({ initialSavingsHint, savingsGoals }: SimulatorViewProps) {
-  const { formatMoney, formatCompactMoney } = useDisplayPreferences();
+  const { formatMoney, formatCompactMoney, theme } = useDisplayPreferences();
+  const isLight = theme === 'light';
   const [initialAmount, setInitialAmount] = useState(
     Math.min(100000, Math.max(0, Math.round(initialSavingsHint / 1000) * 1000 || 10000))
   );
@@ -260,17 +261,17 @@ export function SimulatorView({ initialSavingsHint, savingsGoals }: SimulatorVie
                     <stop offset="95%" stopColor="#94a3b8" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.1)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.1)'} vertical={false} />
                 <XAxis
                   dataKey="year"
-                  stroke="#64748b"
-                  tick={{ fill: '#94a3b8', fontSize: 12 }}
+                  stroke={isLight ? '#94a3b8' : '#64748b'}
+                  tick={{ fill: isLight ? '#475569' : '#94a3b8', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  stroke="#64748b"
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
+                  stroke={isLight ? '#94a3b8' : '#64748b'}
+                  tick={{ fill: isLight ? '#475569' : '#94a3b8', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => formatCompactMoney(Number(v))}
