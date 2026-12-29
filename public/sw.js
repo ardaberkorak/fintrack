@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fintrack-shell-v1';
+const CACHE_NAME = 'fintrack-shell-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
