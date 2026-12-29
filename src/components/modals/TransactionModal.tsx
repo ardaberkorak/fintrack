@@ -13,6 +13,7 @@ import { toISODate } from '../../utils/formatters';
 interface TransactionModalProps {
   open: boolean;
   editingTransaction: Transaction | null;
+  defaultDate?: string;
   onSave: (data: Omit<Transaction, 'id'>, editingId?: string) => void;
   onClose: () => void;
 }
@@ -20,6 +21,7 @@ interface TransactionModalProps {
 export function TransactionModal({
   open,
   editingTransaction,
+  defaultDate,
   onSave,
   onClose,
 }: TransactionModalProps) {
@@ -46,11 +48,11 @@ export function TransactionModal({
       setTitle('');
       setAmount('');
       setCategory('Yemek');
-      setDate(toISODate(new Date()));
+      setDate(defaultDate || toISODate(new Date()));
       setNote('');
     }
     setInvalidFields({});
-  }, [open, editingTransaction]);
+  }, [open, editingTransaction, defaultDate]);
 
   const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 

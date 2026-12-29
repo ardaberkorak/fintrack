@@ -6,6 +6,11 @@ import type {
   BudgetGoal,
   Category,
   ExpenseCategory,
+  FinancialHealthScore,
+  NotificationItem,
+  SavingsGoal,
+  SavingsGoalIcon,
+  SmartInsight,
   Subscription,
   SubscriptionCycle,
   Transaction,
@@ -13,11 +18,14 @@ import type {
 } from '../types/finance';
 import { CATEGORY_COLORS, EXPENSE_CATEGORIES } from '../types/finance';
 import {
+  formatCountdownLabel,
+  formatTRY,
   getCurrentMonthKey,
   getDaysUntilBillingDay,
   getLastNMonths,
   getMonthKey,
   getMonthlyEquivalent,
+  toISODate,
 } from '../utils/formatters';
 
 export interface MonthlyChartPoint {
@@ -81,6 +89,16 @@ interface DbBudgetRow {
   monthly_limit: number | string;
 }
 
+interface DbSavingsGoalRow {
+  id: string;
+  title: string;
+  target_amount: number | string;
+  current_amount: number | string;
+  deadline: string | null;
+  color: string;
+  icon: string;
+}
+
 function mapTransactionRow(row: DbTransactionRow): Transaction {
   return {
     id: row.id,
@@ -106,10 +124,30 @@ function mapSubscriptionRow(row: DbSubscriptionRow): Subscription {
   };
 }
 
-export function useFinanceStore(user: User | null) {
+function mapSavingsGoalRow(row: DbSavingsGoalRow): SavingsGoal {
+  return {
+    id: row.id,
+    title: row.title,
+    targetAmount: Number(row.target_amount),
+    currentAmount: Number(row.current_amount),
+    deadline: row.deadline ?? undefined,
+    color: row.color,
+    icon: (row.icon as SavingsGoalIcon) || 'sparkles',
+  };
+}
+
+function getPreviousMonthKey(monthKey: string): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return '';
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function useFinanceStore(user: User | null, selectedMonthKey: string) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [budgets, setBudgets] = useState<BudgetGoal[]>([]);
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,7 +157,7 @@ export function useFinanceStore(user: User | null) {
     setLoading(true);
     setError(null);
 
-    const [txRes, subRes, budRes] = await Promise.all([
+    const [txRes, subRes, budRes, goalRes] = await Promise.all([
       supabase
         .from('transactions')
         .select('id, title, amount, type, category, date, note')
@@ -134,13 +172,19 @@ export function useFinanceStore(user: User | null) {
         .from('budgets')
         .select('category, monthly_limit')
         .eq('user_id', uid),
+      supabase
+        .from('savings_goals')
+        .select('id, title, target_amount, current_amount, deadline, color, icon')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: true }),
     ]);
 
-    if (txRes.error || subRes.error || budRes.error) {
+    if (txRes.error || subRes.error || budRes.error || goalRes.error) {
       setError(
         txRes.error?.message ||
           subRes.error?.message ||
           budRes.error?.message ||
+          goalRes.error?.message ||
           'Veriler yüklenirken bir hata oluştu.'
       );
     } else {
@@ -152,6 +196,7 @@ export function useFinanceStore(user: User | null) {
           limit: Number(b.monthly_limit),
         }))
       );
+      setSavingsGoals((goalRes.data as DbSavingsGoalRow[]).map(mapSavingsGoalRow));
     }
 
     setLoading(false);
@@ -162,6 +207,7 @@ export function useFinanceStore(user: User | null) {
       setTransactions([]);
       setSubscriptions([]);
       setBudgets([]);
+      setSavingsGoals([]);
       setLoading(false);
       return;
     }
@@ -319,6 +365,23 @@ export function useFinanceStore(user: User | null) {
     [userId]
   );
 
+  const logSubscriptionPayment = useCallback(
+    async (sub: Subscription) => {
+      await addTransaction({
+        title: `${sub.name} Abonelik Ödemesi`,
+        amount: Number(getMonthlyEquivalent(sub.amount, sub.cycle).toFixed(2)),
+        type: 'expense',
+        category: 'Abonelik',
+        date: toISODate(new Date()),
+        note:
+          sub.cycle === 'yearly'
+            ? `Yıllık plan aylık payı (${formatTRY(sub.amount)}/yıl)`
+            : 'Abonelik sekmesinden kaydedildi',
+      });
+    },
+    [addTransaction]
+  );
+
   // Budget updates
   const updateBudgetLimit = useCallback(
     async (category: ExpenseCategory, limit: number) => {
@@ -345,6 +408,92 @@ export function useFinanceStore(user: User | null) {
     [userId]
   );
 
+  // Savings Goals CRUD
+  const addSavingsGoal = useCallback(
+    async (input: Omit<SavingsGoal, 'id'>) => {
+      if (!userId) return;
+      const { data, error: err } = await supabase
+        .from('savings_goals')
+        .insert({
+          user_id: userId,
+          title: input.title,
+          target_amount: input.targetAmount,
+          current_amount: input.currentAmount,
+          deadline: input.deadline || null,
+          color: input.color,
+          icon: input.icon,
+        })
+        .select('id, title, target_amount, current_amount, deadline, color, icon')
+        .single();
+
+      if (err) throw err;
+      setSavingsGoals((prev) => [...prev, mapSavingsGoalRow(data as DbSavingsGoalRow)]);
+    },
+    [userId]
+  );
+
+  const updateSavingsGoal = useCallback(
+    async (id: string, input: Omit<SavingsGoal, 'id'>) => {
+      if (!userId) return;
+      const { data, error: err } = await supabase
+        .from('savings_goals')
+        .update({
+          title: input.title,
+          target_amount: input.targetAmount,
+          current_amount: input.currentAmount,
+          deadline: input.deadline || null,
+          color: input.color,
+          icon: input.icon,
+        })
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select('id, title, target_amount, current_amount, deadline, color, icon')
+        .single();
+
+      if (err) throw err;
+      const updated = mapSavingsGoalRow(data as DbSavingsGoalRow);
+      setSavingsGoals((prev) => prev.map((g) => (g.id === id ? updated : g)));
+    },
+    [userId]
+  );
+
+  const contributeToSavingsGoal = useCallback(
+    async (id: string, deltaAmount: number) => {
+      if (!userId) return;
+      const target = savingsGoals.find((g) => g.id === id);
+      if (!target) return;
+      const nextCurrent = Number(Math.max(0, target.currentAmount + deltaAmount).toFixed(2));
+
+      const { data, error: err } = await supabase
+        .from('savings_goals')
+        .update({ current_amount: nextCurrent })
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select('id, title, target_amount, current_amount, deadline, color, icon')
+        .single();
+
+      if (err) throw err;
+      const updated = mapSavingsGoalRow(data as DbSavingsGoalRow);
+      setSavingsGoals((prev) => prev.map((g) => (g.id === id ? updated : g)));
+    },
+    [userId, savingsGoals]
+  );
+
+  const deleteSavingsGoal = useCallback(
+    async (id: string) => {
+      if (!userId) return;
+      const { error: err } = await supabase
+        .from('savings_goals')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId);
+
+      if (err) throw err;
+      setSavingsGoals((prev) => prev.filter((g) => g.id !== id));
+    },
+    [userId]
+  );
+
   // Reset current user's database records to fresh Turkish mock data
   const resetToMockData = useCallback(async () => {
     if (!userId) return;
@@ -354,9 +503,10 @@ export function useFinanceStore(user: User | null) {
       supabase.from('transactions').delete().eq('user_id', userId),
       supabase.from('subscriptions').delete().eq('user_id', userId),
       supabase.from('budgets').delete().eq('user_id', userId),
+      supabase.from('savings_goals').delete().eq('user_id', userId),
     ]);
 
-    const [txIns, subIns, budIns] = await Promise.all([
+    const [txIns, subIns, budIns, goalIns] = await Promise.all([
       supabase
         .from('transactions')
         .insert(
@@ -396,10 +546,24 @@ export function useFinanceStore(user: User | null) {
           }))
         )
         .select('category, monthly_limit'),
+      supabase
+        .from('savings_goals')
+        .insert(
+          mock.savingsGoals.map((g) => ({
+            user_id: userId,
+            title: g.title,
+            target_amount: g.targetAmount,
+            current_amount: g.currentAmount,
+            deadline: g.deadline ?? null,
+            color: g.color,
+            icon: g.icon,
+          }))
+        )
+        .select('id, title, target_amount, current_amount, deadline, color, icon'),
     ]);
 
-    if (txIns.error || subIns.error || budIns.error) {
-      throw txIns.error || subIns.error || budIns.error;
+    if (txIns.error || subIns.error || budIns.error || goalIns.error) {
+      throw txIns.error || subIns.error || budIns.error || goalIns.error;
     }
 
     setTransactions((txIns.data as DbTransactionRow[]).map(mapTransactionRow));
@@ -410,13 +574,15 @@ export function useFinanceStore(user: User | null) {
         limit: Number(b.monthly_limit),
       }))
     );
+    setSavingsGoals((goalIns.data as DbSavingsGoalRow[]).map(mapSavingsGoalRow));
   }, [userId]);
 
-  // Derived analytics
+  // Derived analytics (reacting to selectedMonthKey)
   const analytics = useMemo(() => {
-    const currentMonthKey = getCurrentMonthKey();
+    const activeMonthKey = selectedMonthKey || getCurrentMonthKey();
+    const prevMonthKey = getPreviousMonthKey(activeMonthKey);
     const last6Months = getLastNMonths(6);
-    const prevMonthKey = last6Months.length >= 2 ? last6Months[last6Months.length - 2].key : '';
+    const currentMonthKey = getCurrentMonthKey();
 
     let totalIncomeAllTime = 0;
     let totalExpenseAllTime = 0;
@@ -432,18 +598,24 @@ export function useFinanceStore(user: User | null) {
       monthlyMap.set(m.key, { gelir: 0, gider: 0 });
     }
 
+    const selectedMonthTransactions: Transaction[] = [];
+
     for (const tx of transactions) {
       const key = getMonthKey(tx.date);
       const bucket = monthlyMap.get(key);
 
+      if (key === activeMonthKey) {
+        selectedMonthTransactions.push(tx);
+      }
+
       if (tx.type === 'income') {
         totalIncomeAllTime += tx.amount;
-        if (key === currentMonthKey) monthlyIncome += tx.amount;
+        if (key === activeMonthKey) monthlyIncome += tx.amount;
         if (key === prevMonthKey) prevMonthIncome += tx.amount;
         if (bucket) bucket.gelir += tx.amount;
       } else {
         totalExpenseAllTime += tx.amount;
-        if (key === currentMonthKey) {
+        if (key === activeMonthKey) {
           monthlyExpense += tx.amount;
           categoryTotals[tx.category] = (categoryTotals[tx.category] ?? 0) + tx.amount;
         }
@@ -502,6 +674,18 @@ export function useFinanceStore(user: User | null) {
 
     const nextSubscription = upcomingSubscriptions[0] ?? null;
 
+    const paidSubscriptionIdsThisMonth = new Set<string>();
+    const currentMonthTxTitles = transactions
+      .filter((t) => t.type === 'expense' && getMonthKey(t.date) === currentMonthKey)
+      .map((t) => t.title.toLocaleLowerCase('tr-TR'));
+
+    for (const sub of subscriptions) {
+      const subName = sub.name.toLocaleLowerCase('tr-TR');
+      if (currentMonthTxTitles.some((title) => title.includes(subName))) {
+        paidSubscriptionIdsThisMonth.add(sub.id);
+      }
+    }
+
     const budgetStatuses: BudgetStatusItem[] = EXPENSE_CATEGORIES.map((category) => {
       const found = budgets.find((b) => b.category === category);
       const limit = found?.limit ?? DEFAULT_BUDGET_LIMITS[category];
@@ -526,7 +710,180 @@ export function useFinanceStore(user: User | null) {
     const totalBudgetLimit = budgetStatuses.reduce((sum, b) => sum + b.limit, 0);
     const totalBudgetSpent = budgetStatuses.reduce((sum, b) => sum + b.spent, 0);
 
-    const recentTransactions = [...transactions]
+    const totalSaved = savingsGoals.reduce((sum, g) => sum + g.currentAmount, 0);
+    const totalSavingsTarget = savingsGoals.reduce((sum, g) => sum + g.targetAmount, 0);
+    const completedGoalsCount = savingsGoals.filter(
+      (g) => g.currentAmount >= g.targetAmount
+    ).length;
+
+    // Financial Health Score (0 - 100)
+    const savingsRatePct =
+      monthlyIncome > 0
+        ? Math.max(-100, ((monthlyIncome - monthlyExpense) / monthlyIncome) * 100)
+        : 0;
+    const savingsScore =
+      monthlyIncome > 0
+        ? Math.round(Math.max(0, Math.min(40, (savingsRatePct / 30) * 40)))
+        : 0;
+
+    const healthyBudgets = budgetStatuses.filter((b) => b.status === 'safe').length;
+    const warningBudgets = budgetStatuses.filter((b) => b.status === 'warning').length;
+    const budgetScore = Math.round(
+      ((healthyBudgets * 1 + warningBudgets * 0.55) / Math.max(1, budgetStatuses.length)) * 35
+    );
+
+    const subRatio = monthlyIncome > 0 ? monthlySubscriptionCost / monthlyIncome : 0;
+    const subscriptionScore =
+      monthlyIncome > 0
+        ? Math.round(Math.max(0, Math.min(15, (1 - Math.max(0, subRatio - 0.05) / 0.2) * 15)))
+        : activeSubscriptions.length === 0
+          ? 15
+          : 8;
+
+    const goalsProgress =
+      totalSavingsTarget > 0 ? Math.min(1, totalSaved / totalSavingsTarget) : 0.5;
+    const goalsScore = Math.round(goalsProgress * 10);
+
+    const hasAnyActivity = monthlyIncome > 0 || monthlyExpense > 0 || savingsGoals.length > 0;
+    const totalScore = hasAnyActivity
+      ? Math.max(0, Math.min(100, savingsScore + budgetScore + subscriptionScore + goalsScore))
+      : 0;
+
+    const healthScore: FinancialHealthScore = {
+      total: totalScore,
+      label: !hasAnyActivity
+        ? 'Veri Bekleniyor'
+        : totalScore >= 80
+          ? 'Mükemmel'
+          : totalScore >= 65
+            ? 'Dengeli'
+            : totalScore >= 45
+              ? 'Dikkat Gerekli'
+              : 'Riskli',
+      tone: !hasAnyActivity
+        ? 'sky'
+        : totalScore >= 80
+          ? 'emerald'
+          : totalScore >= 65
+            ? 'sky'
+            : totalScore >= 45
+              ? 'amber'
+              : 'rose',
+      savingsRatePct,
+      savingsScore,
+      budgetScore,
+      subscriptionScore,
+      goalsScore,
+    };
+
+    // Smart Insights
+    const smartInsights: SmartInsight[] = [];
+
+    if (monthlyIncome > 0) {
+      if (savingsRatePct >= 20) {
+        smartInsights.push({
+          id: 'ins-savings-good',
+          title: `Gelirinin %${Math.round(savingsRatePct)}'ini tasarruf ettin`,
+          description: `Bu dönemde ${formatTRY(monthlyNet)} net artı bakiye oluşturdun. Hedef kumbarana aktarabilirsin.`,
+          tone: 'positive',
+        });
+      } else if (savingsRatePct >= 0) {
+        smartInsights.push({
+          id: 'ins-savings-mid',
+          title: `Tasarruf oranın %${Math.round(savingsRatePct)} seviyesinde`,
+          description: `İdeal %20 hedefine ulaşmak için giderlerini ${formatTRY(
+            Math.max(0, monthlyIncome * 0.2 - monthlyNet)
+          )} azaltabilirsin.`,
+          tone: 'warning',
+        });
+      } else {
+        smartInsights.push({
+          id: 'ins-savings-neg',
+          title: 'Giderlerin gelirini aştı',
+          description: `Bu dönemde ${formatTRY(
+            Math.abs(monthlyNet)
+          )} açık oluştu. En yüksek harcama kategorini gözden geçir.`,
+          tone: 'danger',
+        });
+      }
+    }
+
+    const worstBudget = [...budgetStatuses].sort((a, b) => b.percentage - a.percentage)[0];
+    if (worstBudget && worstBudget.status === 'exceeded') {
+      smartInsights.push({
+        id: 'ins-budget-exceeded',
+        title: `${worstBudget.category} bütçesi %${Math.round(worstBudget.percentage)} doldu`,
+        description: `Belirlediğin limiti ${formatTRY(
+          Math.abs(worstBudget.remaining)
+        )} aştın. Kalan günlerde kontrollü harcama önerilir.`,
+        tone: 'danger',
+      });
+    } else if (worstBudget && worstBudget.status === 'warning') {
+      smartInsights.push({
+        id: 'ins-budget-warn',
+        title: `${worstBudget.category} limiti %${Math.round(worstBudget.percentage)} seviyesinde`,
+        description: `Bu kategoride sadece ${formatTRY(worstBudget.remaining)} bütçe payın kaldı.`,
+        tone: 'warning',
+      });
+    }
+
+    const next7DaysSubs = upcomingSubscriptions.filter((s) => s.daysRemaining <= 7);
+    if (next7DaysSubs.length > 0) {
+      const next7Total = next7DaysSubs.reduce((sum, s) => sum + s.amount, 0);
+      smartInsights.push({
+        id: 'ins-subs-upcoming',
+        title: `Önümüzdeki 7 günde ${next7DaysSubs.length} abonelik yenilenecek`,
+        description: `${next7DaysSubs.map((s) => s.name).join(', ')} için toplam ${formatTRY(
+          next7Total
+        )} ödeme bekleniyor.`,
+        tone: 'info',
+      });
+    }
+
+    if (categoryBreakdown[0] && smartInsights.length < 4) {
+      smartInsights.push({
+        id: 'ins-top-cat',
+        title: `En büyük harcama kalemin: ${categoryBreakdown[0].name}`,
+        description: `Toplam harcamanın %${categoryBreakdown[0].percentage.toFixed(1)}'ini (${formatTRY(
+          categoryBreakdown[0].value
+        )}) oluşturuyor.`,
+        tone: 'info',
+      });
+    }
+
+    // Notifications Center
+    const notifications: NotificationItem[] = [];
+    for (const b of budgetStatuses) {
+      if (b.status === 'exceeded') {
+        notifications.push({
+          id: `notif-bud-${b.category}`,
+          title: `${b.category} bütçe limiti aşıldı (%${Math.round(b.percentage)})`,
+          description: `${formatTRY(Math.abs(b.remaining))} limit fazlası oluştu.`,
+          severity: 'danger',
+          targetTab: 'budgets',
+        });
+      } else if (b.status === 'warning') {
+        notifications.push({
+          id: `notif-bud-${b.category}`,
+          title: `${b.category} bütçesi %80 sınırını geçti`,
+          description: `Kalan limit: ${formatTRY(b.remaining)} (%${Math.round(b.percentage)}).`,
+          severity: 'warning',
+          targetTab: 'budgets',
+        });
+      }
+    }
+
+    for (const sub of next7DaysSubs) {
+      notifications.push({
+        id: `notif-sub-${sub.id}`,
+        title: `${sub.name} yaklaşıyor (${formatCountdownLabel(sub.daysRemaining)})`,
+        description: `${sub.nextDateLabel} tarihinde ${formatTRY(sub.amount)} yenileme ödemesi.`,
+        severity: 'info',
+        targetTab: 'subscriptions',
+      });
+    }
+
+    const recentTransactions = [...selectedMonthTransactions]
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
       .slice(0, 5);
 
@@ -544,19 +901,28 @@ export function useFinanceStore(user: User | null) {
       yearlySubscriptionCost,
       nextSubscription,
       upcomingSubscriptions,
+      paidSubscriptionIdsThisMonth,
       budgetStatuses,
       exceededBudgetCount,
       warningBudgetCount,
       totalBudgetLimit,
       totalBudgetSpent,
+      totalSaved,
+      totalSavingsTarget,
+      completedGoalsCount,
+      healthScore,
+      smartInsights,
+      notifications,
       recentTransactions,
+      selectedMonthTransactions,
     };
-  }, [transactions, subscriptions, budgets]);
+  }, [transactions, subscriptions, budgets, savingsGoals, selectedMonthKey]);
 
   return {
     transactions,
     subscriptions,
     budgets,
+    savingsGoals,
     loading,
     error,
     analytics,
@@ -567,7 +933,12 @@ export function useFinanceStore(user: User | null) {
     updateSubscription,
     toggleSubscriptionActive,
     deleteSubscription,
+    logSubscriptionPayment,
     updateBudgetLimit,
+    addSavingsGoal,
+    updateSavingsGoal,
+    contributeToSavingsGoal,
+    deleteSavingsGoal,
     resetToMockData,
   };
 }

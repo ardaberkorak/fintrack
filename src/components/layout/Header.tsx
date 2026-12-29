@@ -1,9 +1,28 @@
-import { Menu, Plus, CalendarDays } from 'lucide-react';
-import type { NavTab } from '../../types/finance';
-import { formatMonthYearTR } from '../../utils/formatters';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Menu,
+  Plus,
+  CalendarDays,
+  Eye,
+  EyeOff,
+  Bell,
+  Printer,
+  AlertTriangle,
+  OctagonAlert,
+  Repeat,
+  CheckCircle2,
+} from 'lucide-react';
+import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
+import type { CurrencyCode, NavTab, NotificationItem } from '../../types/finance';
+import { getLastNMonths } from '../../utils/formatters';
 
 interface HeaderProps {
   activeTab: NavTab;
+  selectedMonthKey: string;
+  onSelectMonthKey: (key: string) => void;
+  notifications: NotificationItem[];
+  onNavigate: (tab: NavTab) => void;
+  onPrintReport: () => void;
   mobileMenuOpen: boolean;
   onOpenMobileMenu: () => void;
   onNewTransaction: () => void;
@@ -12,7 +31,7 @@ interface HeaderProps {
 const TAB_META: Record<NavTab, { title: string; subtitle: string }> = {
   overview: {
     title: 'Genel Bakış',
-    subtitle: 'Finansal özet, aylık karşılaştırma ve harcama dağılımı',
+    subtitle: 'Finansal sağlık skoru, akıllı öngörüler ve aylık grafikler',
   },
   transactions: {
     title: 'İşlemler',
@@ -26,19 +45,61 @@ const TAB_META: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Bütçe Hedefleri',
     subtitle: 'Kategori bazlı aylık harcama limitleri ve uyarı durumları',
   },
+  savings: {
+    title: 'Tasarruf Hedefleri',
+    subtitle: 'Kumbara kartları, ilerleme takibi ve aylık hedef hesaplama',
+  },
+  calendar: {
+    title: 'Ödeme Takvimi',
+    subtitle: 'Gelir, gider ve abonelik yenileme günlerini tek ekranda görün',
+  },
 };
+
+const CURRENCIES: { code: CurrencyCode; symbol: string }[] = [
+  { code: 'TRY', symbol: '₺' },
+  { code: 'USD', symbol: '$' },
+  { code: 'EUR', symbol: '€' },
+];
 
 export function Header({
   activeTab,
+  selectedMonthKey,
+  onSelectMonthKey,
+  notifications,
+  onNavigate,
+  onPrintReport,
   mobileMenuOpen,
   onOpenMobileMenu,
   onNewTransaction,
 }: HeaderProps) {
+  const { currency, setCurrency, privacyMode, togglePrivacyMode, ratesLive } =
+    useDisplayPreferences();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
   const meta = TAB_META[activeTab];
-  const monthLabel = formatMonthYearTR(new Date());
+  const monthOptions = getLastNMonths(6).reverse();
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotifOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [notifOpen]);
 
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-800/70 bg-[#090e1a]/80 px-4 py-4 backdrop-blur-xl sm:px-6 lg:px-8">
+    <header className="no-print sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 bg-[#090e1a]/82 px-4 py-3.5 backdrop-blur-xl sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -52,25 +113,164 @@ export function Header({
         </button>
 
         <div className="min-w-0">
-          <h2 className="truncate text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+          <h2 className="truncate text-lg font-extrabold tracking-tight text-white sm:text-2xl">
             {meta.title}
           </h2>
-          <p className="hidden truncate text-xs text-slate-400 sm:block">
+          <p className="hidden truncate text-xs text-slate-400 md:block">
             {meta.subtitle}
           </p>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-        <div className="hidden items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-300 sm:flex">
-          <CalendarDays className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-          <span>{monthLabel}</span>
+      <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        {/* Currency Switcher */}
+        <div
+          role="group"
+          aria-label="Para birimi seçici"
+          title={ratesLive ? 'Canlı döviz kuru aktif' : 'Yaklaşık kur kullanılıyor'}
+          className="hidden items-center rounded-xl border border-slate-800 bg-slate-900/80 p-0.5 sm:flex"
+        >
+          {CURRENCIES.map((c) => (
+            <button
+              key={c.code}
+              type="button"
+              onClick={() => setCurrency(c.code)}
+              aria-pressed={currency === c.code}
+              className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold transition-colors ${
+                currency === c.code
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              {c.symbol}
+            </button>
+          ))}
         </div>
 
+        {/* Period Month Selector */}
+        <div className="relative hidden items-center md:flex">
+          <CalendarDays
+            className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-emerald-400"
+            aria-hidden="true"
+          />
+          <select
+            value={selectedMonthKey}
+            onChange={(e) => onSelectMonthKey(e.target.value)}
+            aria-label="Dönem ayı seç"
+            className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/80 py-2 pr-3 pl-8 text-xs font-medium text-slate-200 outline-none transition-colors hover:border-slate-700 focus:border-emerald-500"
+          >
+            {monthOptions.map((opt) => (
+              <option key={opt.key} value={opt.key} className="bg-slate-900 text-slate-100">
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Privacy Mode Toggle */}
+        <button
+          type="button"
+          onClick={togglePrivacyMode}
+          aria-pressed={privacyMode}
+          aria-label={privacyMode ? 'Tutarları göster' : 'Tutarları gizle (Gizlilik modu)'}
+          title={privacyMode ? 'Gizlilik Modu Açık' : 'Gizlilik Modu'}
+          className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+            privacyMode
+              ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+              : 'border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-white'
+          }`}
+        >
+          {privacyMode ? (
+            <EyeOff className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Eye className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+
+        {/* Notifications Center */}
+        <div ref={notifRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setNotifOpen((prev) => !prev)}
+            aria-expanded={notifOpen}
+            aria-label="Bildirimler"
+            title="Bildirim Merkezi"
+            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/80 text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            {notifications.length > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold text-white shadow">
+                {notifications.length}
+              </span>
+            )}
+          </button>
+
+          {notifOpen && (
+            <div className="fixed right-3 left-3 top-[68px] z-40 rounded-2xl border border-slate-700/80 bg-slate-950/96 p-3 shadow-2xl backdrop-blur-xl sm:absolute sm:top-11 sm:right-0 sm:left-auto sm:w-80">
+              <div className="mb-2 flex items-center justify-between px-2 pb-2 border-b border-slate-800">
+                <span className="text-xs font-bold text-white">Bildirim Merkezi</span>
+                <span className="font-mono text-[11px] text-slate-400">
+                  {notifications.length} uyarı
+                </span>
+              </div>
+              {notifications.length === 0 ? (
+                <div className="flex flex-col items-center gap-1.5 py-6 text-center text-xs text-slate-400">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-400" aria-hidden="true" />
+                  <span>Her şey yolunda! Aktif uyarı yok.</span>
+                </div>
+              ) : (
+                <ul className="max-h-72 space-y-1.5 overflow-y-auto">
+                  {notifications.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigate(item.targetTab);
+                          setNotifOpen(false);
+                        }}
+                        className="flex w-full items-start gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/70 p-2.5 text-left transition-colors hover:border-slate-700 hover:bg-slate-800/80"
+                      >
+                        {item.severity === 'danger' ? (
+                          <OctagonAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                        ) : item.severity === 'warning' ? (
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                        ) : (
+                          <Repeat className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+                        )}
+                        <span className="min-w-0">
+                          <span className="block text-xs font-semibold text-slate-100">
+                            {item.title}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-slate-400">
+                            {item.description}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* PDF Report Print Button */}
+        <button
+          type="button"
+          onClick={onPrintReport}
+          aria-label="Aylık PDF raporu yazdır veya indir"
+          title="PDF Rapor İndir"
+          className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 px-3 text-xs font-semibold text-slate-200 transition-colors hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-200 xl:flex"
+        >
+          <Printer className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+          PDF
+        </button>
+
+        {/* Quick Mobile Add */}
         <button
           type="button"
           onClick={onNewTransaction}
-          className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition-all hover:bg-emerald-400 active:scale-[0.98] sm:hidden"
+          className="flex h-9 items-center gap-1 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition-all hover:bg-emerald-400 active:scale-[0.98] sm:hidden"
         >
           <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
           Ekle

@@ -10,6 +10,11 @@ import {
   Activity,
   ChevronRight,
   AlertTriangle,
+  Sparkles,
+  CheckCircle2,
+  OctagonAlert,
+  Info,
+  Gauge,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -25,19 +30,21 @@ import {
   Pie,
   Cell,
 } from 'recharts';
+import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
 import type {
   BudgetStatusItem,
   CategoryBreakdownPoint,
   MonthlyChartPoint,
 } from '../../hooks/useFinanceStore';
-import type { NavTab, Subscription, Transaction } from '../../types/finance';
+import type {
+  FinancialHealthScore,
+  NavTab,
+  SmartInsight,
+  Subscription,
+  Transaction,
+} from '../../types/finance';
 import { CATEGORY_BG_CLASSES } from '../../types/finance';
-import {
-  formatCompactTRY,
-  formatCountdownLabel,
-  formatDateTR,
-  formatTRY,
-} from '../../utils/formatters';
+import { formatCountdownLabel, formatDateTR } from '../../utils/formatters';
 
 interface OverviewViewProps {
   totalBalance: number;
@@ -53,6 +60,8 @@ interface OverviewViewProps {
   nextSubscription: (Subscription & { daysRemaining: number; nextDateLabel: string }) | null;
   recentTransactions: Transaction[];
   budgetStatuses: BudgetStatusItem[];
+  healthScore: FinancialHealthScore;
+  smartInsights: SmartInsight[];
   onNavigate: (tab: NavTab) => void;
 }
 
@@ -80,19 +89,17 @@ function DeltaBadge({ pct, invertColors = false }: { pct: number | null; invertC
 }
 
 interface CustomTooltipPayloadItem {
-  name?: string;
-  value?: number;
-  color?: string;
-  dataKey?: string;
   payload?: MonthlyChartPoint;
 }
 
 function MonthlyTooltip({
   active,
   payload,
+  formatMoney,
 }: {
   active?: boolean;
   payload?: CustomTooltipPayloadItem[];
+  formatMoney: (n: number) => string;
 }) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload;
@@ -106,20 +113,20 @@ function MonthlyTooltip({
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             Gelir
           </span>
-          <span className="font-semibold text-emerald-300">{formatTRY(row.gelir)}</span>
+          <span className="font-semibold text-emerald-300">{formatMoney(row.gelir)}</span>
         </div>
         <div className="flex items-center justify-between gap-6">
           <span className="flex items-center gap-2 text-slate-400">
             <span className="h-2 w-2 rounded-full bg-rose-400" />
             Gider
           </span>
-          <span className="font-semibold text-rose-300">{formatTRY(row.gider)}</span>
+          <span className="font-semibold text-rose-300">{formatMoney(row.gider)}</span>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-6 border-t border-slate-800 pt-1.5">
           <span className="text-slate-400">Net</span>
           <span className={`font-semibold ${row.net >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
             {row.net >= 0 ? '+' : ''}
-            {formatTRY(row.net)}
+            {formatMoney(row.net)}
           </span>
         </div>
       </div>
@@ -130,9 +137,11 @@ function MonthlyTooltip({
 function CategoryTooltip({
   active,
   payload,
+  formatMoney,
 }: {
   active?: boolean;
   payload?: { payload?: CategoryBreakdownPoint }[];
+  formatMoney: (n: number) => string;
 }) {
   if (!active || !payload?.[0]?.payload) return null;
   const item = payload[0].payload;
@@ -143,12 +152,19 @@ function CategoryTooltip({
         <span className="font-bold text-slate-100">{item.name}</span>
       </div>
       <p className="mt-1 font-mono font-semibold text-slate-200 tabular-nums">
-        {formatTRY(item.value)}{' '}
+        {formatMoney(item.value)}{' '}
         <span className="font-normal text-slate-400">(%{item.percentage.toFixed(1)})</span>
       </p>
     </div>
   );
 }
+
+const SCORE_TONE_COLORS = {
+  emerald: { stroke: '#10b981', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+  sky: { stroke: '#38bdf8', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+  amber: { stroke: '#f59e0b', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+  rose: { stroke: '#f43f5e', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+};
 
 export function OverviewView({
   totalBalance,
@@ -164,19 +180,26 @@ export function OverviewView({
   nextSubscription,
   recentTransactions,
   budgetStatuses,
+  healthScore,
+  smartInsights,
   onNavigate,
 }: OverviewViewProps) {
+  const { formatMoney, formatCompactMoney } = useDisplayPreferences();
   const [chartMode, setChartMode] = useState<'bar' | 'area'>('bar');
 
   const topBudgets = [...budgetStatuses]
     .sort((a, b) => b.percentage - a.percentage)
     .slice(0, 4);
 
+  const scoreTone = SCORE_TONE_COLORS[healthScore.tone];
+  const radius = 44;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (Math.min(100, Math.max(0, healthScore.total)) / 100) * circumference;
+
   return (
     <div className="space-y-6">
       {/* Top 4 KPI Summary Cards */}
       <section aria-label="Özet metrikler" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {/* Toplam Bakiye */}
         <article className="fin-card fin-card-interactive animate-reveal reveal-delay-1 relative overflow-hidden rounded-2xl p-5">
           <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-emerald-500/10 blur-2xl" />
           <div className="flex items-center justify-between">
@@ -188,10 +211,10 @@ export function OverviewView({
             </div>
           </div>
           <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-white tabular-nums">
-            {formatTRY(totalBalance)}
+            {formatMoney(totalBalance)}
           </p>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">Bu ay net</span>
+            <span className="text-xs text-slate-400">Dönem net</span>
             <span
               className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
                 monthlyNet >= 0
@@ -200,52 +223,49 @@ export function OverviewView({
               }`}
             >
               {monthlyNet >= 0 ? '+' : ''}
-              {formatTRY(monthlyNet, true)}
+              {formatMoney(monthlyNet, true)}
             </span>
           </div>
         </article>
 
-        {/* Aylık Gelir */}
         <article className="fin-card fin-card-interactive animate-reveal reveal-delay-2 relative overflow-hidden rounded-2xl p-5">
           <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-emerald-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
-              Aylık Gelir
+              Dönem Geliri
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/12 text-emerald-400">
               <TrendingUp className="h-4.5 w-4.5" aria-hidden="true" />
             </div>
           </div>
           <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-emerald-300 tabular-nums">
-            {formatTRY(monthlyIncome)}
+            {formatMoney(monthlyIncome)}
           </p>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">Geçen aya göre</span>
+            <span className="text-xs text-slate-400">Önceki aya göre</span>
             <DeltaBadge pct={incomeChangePct} />
           </div>
         </article>
 
-        {/* Aylık Gider */}
         <article className="fin-card fin-card-interactive animate-reveal reveal-delay-3 relative overflow-hidden rounded-2xl p-5">
           <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-rose-500/12 blur-2xl" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
-              Aylık Gider
+              Dönem Gideri
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/12 text-rose-400">
               <TrendingDown className="h-4.5 w-4.5" aria-hidden="true" />
             </div>
           </div>
           <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-rose-300 tabular-nums">
-            {formatTRY(monthlyExpense)}
+            {formatMoney(monthlyExpense)}
           </p>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">Geçen aya göre</span>
+            <span className="text-xs text-slate-400">Önceki aya göre</span>
             <DeltaBadge pct={expenseChangePct} invertColors />
           </div>
         </article>
 
-        {/* Yaklaşan Abonelikler */}
         <article
           onClick={() => onNavigate('subscriptions')}
           role="button"
@@ -268,7 +288,7 @@ export function OverviewView({
             </div>
           </div>
           <p className="mt-3 font-mono text-2xl font-bold tracking-tight text-white tabular-nums">
-            {formatTRY(monthlySubscriptionCost)}
+            {formatMoney(monthlySubscriptionCost)}
             <span className="ml-1 font-sans text-xs font-medium text-slate-400">/ay</span>
           </p>
           <div className="mt-3 flex items-center justify-between gap-2">
@@ -283,16 +303,164 @@ export function OverviewView({
               </>
             ) : (
               <span className="text-xs text-slate-500">
-                {activeSubscriptionsCount === 0 ? 'Aktif abonelik yok' : `${activeSubscriptionsCount} aktif`}
+                {activeSubscriptionsCount === 0
+                  ? 'Aktif abonelik yok'
+                  : `${activeSubscriptionsCount} aktif`}
               </span>
             )}
           </div>
         </article>
       </section>
 
+      {/* Financial Health Score + Smart Insights */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="fin-card animate-reveal reveal-delay-2 flex flex-col justify-between rounded-2xl p-5 sm:p-6 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Gauge className="h-4.5 w-4.5 text-emerald-400" aria-hidden="true" />
+              <h3 className="text-base font-bold text-white">Finansal Sağlık Skoru</h3>
+            </div>
+            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${scoreTone.badge}`}>
+              {healthScore.label}
+            </span>
+          </div>
+
+          <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row">
+            {/* Circular SVG Gauge */}
+            <div className="relative h-28 w-28 shrink-0">
+              <svg viewBox="0 0 112 112" className="h-full w-full -rotate-90">
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={radius}
+                  fill="none"
+                  stroke="rgba(51,65,85,0.65)"
+                  strokeWidth="10"
+                />
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={radius}
+                  fill="none"
+                  stroke={scoreTone.stroke}
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={dashOffset}
+                  className="transition-all duration-700"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-mono text-2xl font-extrabold text-white tabular-nums">
+                  {healthScore.total}
+                </span>
+                <span className="text-[10px] font-semibold text-slate-400">/ 100</span>
+              </div>
+            </div>
+
+            {/* Score Breakdown */}
+            <div className="w-full space-y-2.5 text-xs">
+              <div>
+                <div className="mb-1 flex justify-between">
+                  <span className="text-slate-400">Tasarruf Gücü</span>
+                  <span className="font-mono font-semibold text-slate-200 tabular-nums">
+                    {healthScore.savingsScore} / 40
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                    style={{ width: `${(healthScore.savingsScore / 40) * 100}%` }}
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 flex justify-between">
+                  <span className="text-slate-400">Bütçe Uyumu</span>
+                  <span className="font-mono font-semibold text-slate-200 tabular-nums">
+                    {healthScore.budgetScore} / 35
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-sky-400 transition-all duration-500"
+                    style={{ width: `${(healthScore.budgetScore / 35) * 100}%` }}
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 flex justify-between">
+                  <span className="text-slate-400">Abonelik & Hedef Dengesi</span>
+                  <span className="font-mono font-semibold text-slate-200 tabular-nums">
+                    {healthScore.subscriptionScore + healthScore.goalsScore} / 25
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-violet-400 transition-all duration-500"
+                    style={{
+                      width: `${((healthScore.subscriptionScore + healthScore.goalsScore) / 25) * 100}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fin-card animate-reveal reveal-delay-3 rounded-2xl p-5 sm:p-6 lg:col-span-7">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4.5 w-4.5 text-amber-300" aria-hidden="true" />
+              <h3 className="text-base font-bold text-white">Akıllı Finans Öngörüleri</h3>
+            </div>
+            <span className="text-[11px] font-medium text-slate-400">Otomatik analiz</span>
+          </div>
+
+          {smartInsights.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-800 py-8 text-center text-xs text-slate-400">
+              İşlem ekledikçe kişiselleştirilmiş finans önerileri burada görünecek.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {smartInsights.slice(0, 4).map((ins) => {
+                const style =
+                  ins.tone === 'positive'
+                    ? 'border-emerald-500/25 bg-emerald-500/8'
+                    : ins.tone === 'danger'
+                      ? 'border-rose-500/30 bg-rose-500/10'
+                      : ins.tone === 'warning'
+                        ? 'border-amber-500/30 bg-amber-500/10'
+                        : 'border-sky-500/25 bg-sky-500/8';
+                return (
+                  <div key={ins.id} className={`rounded-xl border p-3.5 ${style}`}>
+                    <div className="flex items-start gap-2.5">
+                      {ins.tone === 'positive' ? (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                      ) : ins.tone === 'danger' ? (
+                        <OctagonAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                      ) : ins.tone === 'warning' ? (
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                      ) : (
+                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-100">{ins.title}</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                          {ins.description}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Charts Row */}
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Monthly Income / Expense Chart */}
         <div className="fin-card animate-reveal reveal-delay-3 rounded-2xl p-5 sm:p-6 xl:col-span-7">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -367,9 +535,12 @@ export function OverviewView({
                     tick={{ fill: '#94a3b8', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => formatCompactTRY(Number(v))}
+                    tickFormatter={(v) => formatCompactMoney(Number(v))}
                   />
-                  <Tooltip content={<MonthlyTooltip />} cursor={{ fill: 'rgba(148,163,184,0.06)' }} />
+                  <Tooltip
+                    content={<MonthlyTooltip formatMoney={formatMoney} />}
+                    cursor={{ fill: 'rgba(148,163,184,0.06)' }}
+                  />
                   <Bar dataKey="gelir" name="Gelir" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={28} />
                   <Bar dataKey="gider" name="Gider" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={28} />
                 </BarChart>
@@ -398,9 +569,9 @@ export function OverviewView({
                     tick={{ fill: '#94a3b8', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => formatCompactTRY(Number(v))}
+                    tickFormatter={(v) => formatCompactMoney(Number(v))}
                   />
-                  <Tooltip content={<MonthlyTooltip />} />
+                  <Tooltip content={<MonthlyTooltip formatMoney={formatMoney} />} />
                   <Area
                     type="monotone"
                     dataKey="gelir"
@@ -425,18 +596,17 @@ export function OverviewView({
           </div>
         </div>
 
-        {/* Category Breakdown Donut Chart */}
         <div className="fin-card animate-reveal reveal-delay-4 flex flex-col rounded-2xl p-5 sm:p-6 xl:col-span-5">
           <div className="mb-3">
             <h3 className="text-base font-bold text-white">
               Kategoriye Göre Harcama Dağılımı
             </h3>
-            <p className="text-xs text-slate-400">Bu ayki giderlerin kategorik payı</p>
+            <p className="text-xs text-slate-400">Seçili dönemdeki giderlerin kategorik payı</p>
           </div>
 
           {categoryBreakdown.length === 0 ? (
             <div className="flex flex-1 items-center justify-center py-12 text-center text-sm text-slate-400">
-              Bu ay henüz gider kaydı bulunmuyor.
+              Seçili dönemde henüz gider kaydı bulunmuyor.
             </div>
           ) : (
             <div className="flex flex-1 flex-col justify-between gap-4">
@@ -459,13 +629,13 @@ export function OverviewView({
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip content={<CategoryTooltip />} />
+                    <Tooltip content={<CategoryTooltip formatMoney={formatMoney} />} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-[11px] font-medium text-slate-400">Toplam Gider</span>
                   <span className="mt-0.5 font-mono text-base font-bold text-white tabular-nums">
-                    {formatTRY(monthlyExpense, true)}
+                    {formatMoney(monthlyExpense, true)}
                   </span>
                 </div>
               </div>
@@ -496,12 +666,11 @@ export function OverviewView({
 
       {/* Bottom Insights Row: Recent Transactions + Budget Pulse */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Recent Transactions */}
         <div className="fin-card animate-reveal reveal-delay-4 rounded-2xl p-5 sm:p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold text-white">Son İşlemler</h3>
-              <p className="text-xs text-slate-400">En güncel 5 gelir/gider hareketi</p>
+              <h3 className="text-base font-bold text-white">Dönem İşlemleri</h3>
+              <p className="text-xs text-slate-400">Seçili ayın en güncel 5 hareketi</p>
             </div>
             <button
               type="button"
@@ -515,64 +684,63 @@ export function OverviewView({
 
           {recentTransactions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
-              <p className="text-sm font-semibold text-slate-300">Henüz işlem eklenmedi</p>
+              <p className="text-sm font-semibold text-slate-300">Bu dönemde işlem yok</p>
               <p className="mt-1 text-xs text-slate-500">
                 İlk gelir veya giderinizi ekleyerek kişisel finans takibine başlayın.
               </p>
             </div>
           ) : (
             <ul className="divide-y divide-slate-800/70">
-            {recentTransactions.map((tx) => {
-              const isIncome = tx.type === 'income';
-              const badgeCls =
-                CATEGORY_BG_CLASSES[tx.category] ??
-                'bg-slate-500/15 text-slate-300 border-slate-500/25';
-              return (
-                <li
-                  key={tx.id}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-                        isIncome
-                          ? 'border-emerald-500/25 bg-emerald-500/12 text-emerald-400'
-                          : 'border-rose-500/25 bg-rose-500/12 text-rose-400'
-                      }`}
-                    >
-                      {isIncome ? (
-                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-100">{tx.title}</p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${badgeCls}`}>
-                          {tx.category}
-                        </span>
-                        <span className="text-[11px] text-slate-500">{formatDateTR(tx.date)}</span>
+              {recentTransactions.map((tx) => {
+                const isIncome = tx.type === 'income';
+                const badgeCls =
+                  CATEGORY_BG_CLASSES[tx.category] ??
+                  'bg-slate-500/15 text-slate-300 border-slate-500/25';
+                return (
+                  <li
+                    key={tx.id}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                          isIncome
+                            ? 'border-emerald-500/25 bg-emerald-500/12 text-emerald-400'
+                            : 'border-rose-500/25 bg-rose-500/12 text-rose-400'
+                        }`}
+                      >
+                        {isIncome ? (
+                          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-100">{tx.title}</p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                          <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${badgeCls}`}>
+                            {tx.category}
+                          </span>
+                          <span className="text-[11px] text-slate-500">{formatDateTR(tx.date)}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <span
-                    className={`shrink-0 font-mono text-sm font-bold tabular-nums ${
-                      isIncome ? 'text-emerald-400' : 'text-rose-400'
-                    }`}
-                  >
-                    {isIncome ? '+' : '-'}
-                    {formatTRY(tx.amount)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+                    <span
+                      className={`shrink-0 font-mono text-sm font-bold tabular-nums ${
+                        isIncome ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {isIncome ? '+' : '-'}
+                      {formatMoney(tx.amount)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
 
-        {/* Budget Pulse */}
         <div className="fin-card animate-reveal reveal-delay-5 rounded-2xl p-5 sm:p-6 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
@@ -620,8 +788,8 @@ export function OverviewView({
                       )}
                     </span>
                     <span className="font-mono text-slate-400 tabular-nums">
-                      <span className="text-slate-200">{formatTRY(b.spent, true)}</span> /{' '}
-                      {formatTRY(b.limit, true)}{' '}
+                      <span className="text-slate-200">{formatMoney(b.spent, true)}</span> /{' '}
+                      {formatMoney(b.limit, true)}{' '}
                       <span className={`ml-1 font-semibold ${pctColor}`}>
                         (%{Math.round(b.percentage)})
                       </span>

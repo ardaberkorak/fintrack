@@ -4,8 +4,11 @@ import {
   ArrowLeftRight,
   Repeat,
   Target,
+  PiggyBank,
+  CalendarDays,
   Plus,
   Download,
+  Printer,
   RotateCcw,
   Wallet,
   X,
@@ -19,6 +22,7 @@ interface SidebarProps {
   onSelectTab: (tab: NavTab) => void;
   transactionCount: number;
   activeSubCount: number;
+  savingsGoalCount: number;
   budgetAlertCount: number;
   hasExceededBudget: boolean;
   userEmail: string;
@@ -27,6 +31,7 @@ interface SidebarProps {
   onSignOut: () => void;
   onNewTransaction: () => void;
   onExportCSV: () => void;
+  onPrintReport: () => void;
   onRequestReset: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
@@ -37,6 +42,8 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] =
   { id: 'transactions', label: 'İşlemler', icon: ArrowLeftRight },
   { id: 'subscriptions', label: 'Abonelikler', icon: Repeat },
   { id: 'budgets', label: 'Bütçe Hedefleri', icon: Target },
+  { id: 'savings', label: 'Tasarruf Hedefleri', icon: PiggyBank },
+  { id: 'calendar', label: 'Ödeme Takvimi', icon: CalendarDays },
 ];
 
 function SidebarContent({
@@ -44,6 +51,7 @@ function SidebarContent({
   onSelectTab,
   transactionCount,
   activeSubCount,
+  savingsGoalCount,
   budgetAlertCount,
   hasExceededBudget,
   userEmail,
@@ -52,6 +60,7 @@ function SidebarContent({
   onSignOut,
   onNewTransaction,
   onExportCSV,
+  onPrintReport,
   onRequestReset,
   showCloseButton,
   onClose,
@@ -60,6 +69,7 @@ function SidebarContent({
   onSelectTab: (tab: NavTab) => void;
   transactionCount: number;
   activeSubCount: number;
+  savingsGoalCount: number;
   budgetAlertCount: number;
   hasExceededBudget: boolean;
   userEmail: string;
@@ -68,6 +78,7 @@ function SidebarContent({
   onSignOut: () => void;
   onNewTransaction: () => void;
   onExportCSV: () => void;
+  onPrintReport: () => void;
   onRequestReset: () => void;
   showCloseButton?: boolean;
   onClose?: () => void;
@@ -174,6 +185,17 @@ function SidebarContent({
                     {activeSubCount}
                   </span>
                 )}
+                {id === 'savings' && savingsGoalCount > 0 && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+                      isActive
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {savingsGoalCount}
+                  </span>
+                )}
                 {id === 'budgets' && budgetAlertCount > 0 && (
                   <span
                     className={`flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
@@ -216,6 +238,17 @@ function SidebarContent({
         >
           <Download className="h-4 w-4 text-sky-400" aria-hidden="true" />
           CSV Dışa Aktar
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onClose?.();
+            onPrintReport();
+          }}
+          className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200"
+        >
+          <Printer className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          Aylık PDF Raporu
         </button>
         <button
           type="button"
@@ -268,6 +301,7 @@ export function Sidebar({
   onSelectTab,
   transactionCount,
   activeSubCount,
+  savingsGoalCount,
   budgetAlertCount,
   hasExceededBudget,
   userEmail,
@@ -276,6 +310,7 @@ export function Sidebar({
   onSignOut,
   onNewTransaction,
   onExportCSV,
+  onPrintReport,
   onRequestReset,
   mobileOpen,
   onMobileClose,
@@ -359,6 +394,7 @@ export function Sidebar({
     onSelectTab,
     transactionCount,
     activeSubCount,
+    savingsGoalCount,
     budgetAlertCount,
     hasExceededBudget,
     userEmail,
@@ -367,13 +403,14 @@ export function Sidebar({
     onSignOut,
     onNewTransaction,
     onExportCSV,
+    onPrintReport,
     onRequestReset,
   };
 
   return (
     <>
       {/* Desktop persistent sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[268px] shrink-0 border-r border-slate-800/80 bg-[#0d1424]/92 backdrop-blur-xl lg:block">
+      <aside className="no-print sticky top-0 hidden h-screen w-[268px] shrink-0 border-r border-slate-800/80 bg-[#0d1424]/92 backdrop-blur-xl lg:block">
         <SidebarContent {...sharedProps} />
       </aside>
 
@@ -382,7 +419,7 @@ export function Sidebar({
         ref={drawerRef}
         id="mobile-nav-drawer"
         {...({ closedby: 'any' } as Record<string, string>)}
-        className="mobile-drawer lg:hidden"
+        className="mobile-drawer no-print lg:hidden"
         aria-label="Gezinme menüsü"
       >
         <SidebarContent

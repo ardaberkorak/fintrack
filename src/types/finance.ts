@@ -44,7 +44,59 @@ export interface BudgetGoal {
   limit: number;
 }
 
-export type NavTab = 'overview' | 'transactions' | 'subscriptions' | 'budgets';
+export type SavingsGoalIcon =
+  | 'laptop'
+  | 'shield'
+  | 'plane'
+  | 'graduation'
+  | 'bike'
+  | 'sparkles';
+
+export interface SavingsGoal {
+  id: string;
+  title: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline?: string; // YYYY-MM-DD
+  color: string;
+  icon: SavingsGoalIcon;
+}
+
+export type NavTab =
+  | 'overview'
+  | 'transactions'
+  | 'subscriptions'
+  | 'budgets'
+  | 'savings'
+  | 'calendar';
+
+export type CurrencyCode = 'TRY' | 'USD' | 'EUR';
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  description: string;
+  severity: 'danger' | 'warning' | 'info';
+  targetTab: NavTab;
+}
+
+export interface SmartInsight {
+  id: string;
+  title: string;
+  description: string;
+  tone: 'positive' | 'warning' | 'danger' | 'info';
+}
+
+export interface FinancialHealthScore {
+  total: number;
+  label: string;
+  tone: 'emerald' | 'sky' | 'amber' | 'rose';
+  savingsRatePct: number;
+  savingsScore: number; // max 40
+  budgetScore: number; // max 35
+  subscriptionScore: number; // max 15
+  goalsScore: number; // max 10
+}
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Yemek',

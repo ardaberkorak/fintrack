@@ -1,4 +1,17 @@
-import type { BudgetGoal, Subscription, Transaction } from '../types/finance';
+import type { BudgetGoal, SavingsGoal, Subscription, Transaction } from '../types/finance';
+
+function makeFutureDate(monthsAhead: number): string {
+  const now = new Date();
+  const target = new Date(
+    now.getFullYear(),
+    now.getMonth() + monthsAhead,
+    Math.min(28, now.getDate())
+  );
+  const y = target.getFullYear();
+  const m = String(target.getMonth() + 1).padStart(2, '0');
+  const d = String(target.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function makeDateInMonth(monthsAgo: number, preferredDay: number): string {
   const now = new Date();
@@ -17,6 +30,7 @@ export function createMockData(): {
   transactions: Transaction[];
   subscriptions: Subscription[];
   budgets: BudgetGoal[];
+  savingsGoals: SavingsGoal[];
 } {
   const transactions: Transaction[] = [
     // Current month (monthsAgo = 0) — calibrated so Budget Goals show all 3 alert tiers:
@@ -337,5 +351,44 @@ export function createMockData(): {
     { category: 'Diğer', limit: 2000 },
   ];
 
-  return { transactions, subscriptions, budgets };
+  const savingsGoals: SavingsGoal[] = [
+    {
+      id: 'goal_01',
+      title: 'MacBook Air M4',
+      targetAmount: 42000,
+      currentAmount: 24500,
+      deadline: makeFutureDate(5),
+      color: '#38bdf8',
+      icon: 'laptop',
+    },
+    {
+      id: 'goal_02',
+      title: 'Acil Durum Fonu',
+      targetAmount: 15000,
+      currentAmount: 11200,
+      deadline: makeFutureDate(3),
+      color: '#10b981',
+      icon: 'shield',
+    },
+    {
+      id: 'goal_03',
+      title: 'Yaz Tatili (Kaş / Fethiye)',
+      targetAmount: 12000,
+      currentAmount: 5800,
+      deadline: makeFutureDate(6),
+      color: '#f59e0b',
+      icon: 'plane',
+    },
+    {
+      id: 'goal_04',
+      title: 'Erasmus / Yüksek Lisans Fonu',
+      targetAmount: 18000,
+      currentAmount: 18000,
+      deadline: makeFutureDate(1),
+      color: '#8b5cf6',
+      icon: 'graduation',
+    },
+  ];
+
+  return { transactions, subscriptions, budgets, savingsGoals };
 }

@@ -7,9 +7,9 @@ import {
   X,
   OctagonAlert,
 } from 'lucide-react';
+import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
 import type { BudgetStatusItem } from '../../hooks/useFinanceStore';
 import type { ExpenseCategory } from '../../types/finance';
-import { formatTRY } from '../../utils/formatters';
 
 interface BudgetsViewProps {
   budgetStatuses: BudgetStatusItem[];
@@ -28,6 +28,7 @@ export function BudgetsView({
   warningBudgetCount,
   onUpdateLimit,
 }: BudgetsViewProps) {
+  const { formatMoney } = useDisplayPreferences();
   const [editingCategory, setEditingCategory] = useState<ExpenseCategory | null>(null);
   const [draftLimit, setDraftLimit] = useState('');
 
@@ -85,9 +86,9 @@ export function BudgetsView({
         <div className="mt-5">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-mono text-2xl font-bold text-white tabular-nums">
-              {formatTRY(totalBudgetSpent)}{' '}
+              {formatMoney(totalBudgetSpent)}{' '}
               <span className="text-sm font-medium text-slate-400">
-                / {formatTRY(totalBudgetLimit)}
+                / {formatMoney(totalBudgetLimit)}
               </span>
             </span>
             <span
@@ -169,7 +170,7 @@ export function BudgetsView({
                   <div>
                     <span className="block text-[11px] text-slate-400">Bu ay harcanan</span>
                     <span className="font-mono text-xl font-bold text-white tabular-nums">
-                      {formatTRY(item.spent)}
+                      {formatMoney(item.spent)}
                     </span>
                   </div>
                   <div className="text-right">
@@ -209,7 +210,7 @@ export function BudgetsView({
                       </div>
                     ) : (
                       <span className="font-mono text-sm font-semibold text-slate-300 tabular-nums">
-                        {formatTRY(item.limit)}
+                        {formatMoney(item.limit)}
                       </span>
                     )}
                   </div>
@@ -246,8 +247,8 @@ export function BudgetsView({
                       }`}
                     >
                       {isExceeded
-                        ? `${formatTRY(Math.abs(item.remaining))} aşıldı`
-                        : `${formatTRY(item.remaining)} kaldı`}
+                        ? `${formatMoney(Math.abs(item.remaining))} aşıldı`
+                        : `${formatMoney(item.remaining)} kaldı`}
                     </span>
                   </div>
                 </div>

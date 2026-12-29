@@ -8,11 +8,12 @@ import {
   Trash2,
   Ban,
   RotateCcw,
+  CheckCircle2,
 } from 'lucide-react';
+import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
 import type { Subscription } from '../../types/finance';
 import {
   formatCountdownLabel,
-  formatTRY,
   getDaysUntilBillingDay,
   getMonthlyEquivalent,
 } from '../../utils/formatters';
@@ -22,10 +23,12 @@ interface SubscriptionsViewProps {
   monthlySubscriptionCost: number;
   yearlySubscriptionCost: number;
   activeSubscriptionsCount: number;
+  paidSubscriptionIdsThisMonth: Set<string>;
   nextSubscription: (Subscription & { daysRemaining: number; nextDateLabel: string }) | null;
   onAdd: () => void;
   onEdit: (sub: Subscription) => void;
   onToggleActive: (sub: Subscription) => void;
+  onLogPayment: (sub: Subscription) => void;
   onDelete: (sub: Subscription) => void;
 }
 
@@ -34,12 +37,15 @@ export function SubscriptionsView({
   monthlySubscriptionCost,
   yearlySubscriptionCost,
   activeSubscriptionsCount,
+  paidSubscriptionIdsThisMonth,
   nextSubscription,
   onAdd,
   onEdit,
   onToggleActive,
+  onLogPayment,
   onDelete,
 }: SubscriptionsViewProps) {
+  const { formatMoney } = useDisplayPreferences();
   const [filter, setFilter] = useState<'all' | 'active' | 'cancelled'>('all');
 
   const filteredSubscriptions = useMemo(() => {
@@ -73,7 +79,7 @@ export function SubscriptionsView({
             </div>
           </div>
           <p className="mt-3 font-mono text-2xl font-bold text-white tabular-nums">
-            {formatTRY(monthlySubscriptionCost)}
+            {formatMoney(monthlySubscriptionCost)}
           </p>
           <p className="mt-2 text-xs text-slate-400">
             Yıllık planlar aylık ortalamaya dahil edildi.
@@ -91,7 +97,7 @@ export function SubscriptionsView({
             </div>
           </div>
           <p className="mt-3 font-mono text-2xl font-bold text-white tabular-nums">
-            {formatTRY(yearlySubscriptionCost)}
+            {formatMoney(yearlySubscriptionCost)}
           </p>
           <p className="mt-2 text-xs text-slate-400">
             {activeSubscriptionsCount} aktif abonelik için tahmini yıllık toplam.
@@ -119,7 +125,7 @@ export function SubscriptionsView({
                 </span>{' '}
                 · {formatCountdownLabel(nextSubscription.daysRemaining)} (
                 <span className="font-mono tabular-nums">
-                  {formatTRY(nextSubscription.amount)}
+                  {formatMoney(nextSubscription.amount)}
                 </span>
                 )
               </p>
@@ -186,6 +192,7 @@ export function SubscriptionsView({
           {filteredSubscriptions.map((sub) => {
             const monthlyEq = getMonthlyEquivalent(sub.amount, sub.cycle);
             const isUrgent = sub.active && sub.daysRemaining <= 3;
+            const alreadyPaid = paidSubscriptionIdsThisMonth.has(sub.id);
 
             return (
               <article
@@ -225,7 +232,7 @@ export function SubscriptionsView({
                   <div className="mt-5 flex items-baseline justify-between gap-2">
                     <div>
                       <span className="font-mono text-2xl font-bold text-white tabular-nums">
-                        {formatTRY(sub.amount)}
+                        {formatMoney(sub.amount)}
                       </span>
                       <span className="ml-1.5 text-xs text-slate-400">
                         / {sub.cycle === 'monthly' ? 'ay' : 'yıl'}
@@ -238,7 +245,7 @@ export function SubscriptionsView({
 
                   {sub.cycle === 'yearly' && (
                     <p className="mt-1 font-mono text-[11px] text-slate-400 tabular-nums">
-                      Aylık karşılığı: {formatTRY(monthlyEq)}/ay
+                      Aylık karşılığı: {formatMoney(monthlyEq)}/ay
                     </p>
                   )}
 
@@ -263,45 +270,62 @@ export function SubscriptionsView({
                 </div>
 
                 {/* Card actions */}
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-800/70 pt-3.5">
-                  <button
-                    type="button"
-                    onClick={() => onToggleActive(sub)}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      sub.active
-                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-                    }`}
-                  >
-                    {sub.active ? (
-                      <>
-                        <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                        İptal Et
-                      </>
-                    ) : (
-                      <>
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        Yeniden Aktif Et
-                      </>
-                    )}
-                  </button>
+                <div className="mt-4 space-y-2 border-t border-slate-800/70 pt-3.5">
+                  {sub.active && (
+                    <button
+                      type="button"
+                      onClick={() => onLogPayment(sub)}
+                      className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        alreadyPaid
+                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                          : 'border-sky-500/35 bg-sky-500/12 text-sky-200 hover:bg-sky-500/22'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {alreadyPaid ? 'Bu Ay İşlendi (Tekrar Ekle)' : 'Ödendi İşle (Gider Ekle)'}
+                    </button>
+                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => onEdit(sub)}
-                    aria-label={`${sub.name} aboneliğini düzenle`}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-900/70 text-slate-300 transition-colors hover:border-sky-500/40 hover:text-sky-300"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(sub)}
-                    aria-label={`${sub.name} aboneliğini sil`}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-900/70 text-slate-300 transition-colors hover:border-rose-500/40 hover:text-rose-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onToggleActive(sub)}
+                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        sub.active
+                          ? 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                          : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                      }`}
+                    >
+                      {sub.active ? (
+                        <>
+                          <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                          İptal Et
+                        </>
+                      ) : (
+                        <>
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          Yeniden Aktif Et
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onEdit(sub)}
+                      aria-label={`${sub.name} aboneliğini düzenle`}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-900/70 text-slate-300 transition-colors hover:border-sky-500/40 hover:text-sky-300"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(sub)}
+                      aria-label={`${sub.name} aboneliğini sil`}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-900/70 text-slate-300 transition-colors hover:border-rose-500/40 hover:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </article>
             );

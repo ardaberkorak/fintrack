@@ -8,14 +8,25 @@ import { OverviewView } from './components/views/OverviewView';
 import { TransactionsView } from './components/views/TransactionsView';
 import { SubscriptionsView } from './components/views/SubscriptionsView';
 import { BudgetsView } from './components/views/BudgetsView';
+import { SavingsView } from './components/views/SavingsView';
+import { CalendarView } from './components/views/CalendarView';
 import { TransactionModal } from './components/modals/TransactionModal';
 import { SubscriptionModal } from './components/modals/SubscriptionModal';
+import { SavingsModal } from './components/modals/SavingsModal';
+import { PrintReport } from './components/report/PrintReport';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/ui/Toast';
 import { useFinanceStore } from './hooks/useFinanceStore';
 import { supabase } from './lib/supabase';
-import type { ExpenseCategory, NavTab, Subscription, Transaction } from './types/finance';
+import type {
+  ExpenseCategory,
+  NavTab,
+  SavingsGoal,
+  Subscription,
+  Transaction,
+} from './types/finance';
 import { exportTransactionsToCSV } from './utils/csvExport';
+import { getCurrentMonthKey, getLastNMonths } from './utils/formatters';
 
 interface ConfirmState {
   title: string;
@@ -28,6 +39,7 @@ interface ConfirmState {
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [selectedMonthKey, setSelectedMonthKey] = useState(() => getCurrentMonthKey());
 
   useEffect(() => {
     let mounted = true;
@@ -56,6 +68,7 @@ export function App() {
   const {
     transactions,
     subscriptions,
+    savingsGoals,
     loading: dataLoading,
     error: dataError,
     analytics,
@@ -66,18 +79,27 @@ export function App() {
     updateSubscription,
     toggleSubscriptionActive,
     deleteSubscription,
+    logSubscriptionPayment,
     updateBudgetLimit,
+    addSavingsGoal,
+    updateSavingsGoal,
+    contributeToSavingsGoal,
+    deleteSavingsGoal,
     resetToMockData,
-  } = useFinanceStore(user);
+  } = useFinanceStore(user, selectedMonthKey);
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [txDefaultDate, setTxDefaultDate] = useState<string | undefined>(undefined);
 
   const [subModalOpen, setSubModalOpen] = useState(false);
   const [editingSub, setEditingSub] = useState<Subscription | null>(null);
+
+  const [savingsModalOpen, setSavingsModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
 
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
@@ -109,11 +131,19 @@ export function App() {
 
   const handleOpenNewTx = useCallback(() => {
     setEditingTx(null);
+    setTxDefaultDate(undefined);
+    setTxModalOpen(true);
+  }, []);
+
+  const handleAddTxOnDate = useCallback((isoDate: string) => {
+    setEditingTx(null);
+    setTxDefaultDate(isoDate);
     setTxModalOpen(true);
   }, []);
 
   const handleEditTx = useCallback((tx: Transaction) => {
     setEditingTx(tx);
+    setTxDefaultDate(undefined);
     setTxModalOpen(true);
   }, []);
 
@@ -201,6 +231,18 @@ export function App() {
     [toggleSubscriptionActive, showToast]
   );
 
+  const handleLogSubPayment = useCallback(
+    async (sub: Subscription) => {
+      try {
+        await logSubscriptionPayment(sub);
+        showToast(`"${sub.name}" ödemesi gider olarak işlendi.`, 'success');
+      } catch {
+        showToast('Ödeme kaydedilirken hata oluştu.', 'danger');
+      }
+    },
+    [logSubscriptionPayment, showToast]
+  );
+
   const handleRequestDeleteSub = useCallback(
     (sub: Subscription) => {
       setConfirmState({
@@ -233,6 +275,66 @@ export function App() {
     [updateBudgetLimit, showToast]
   );
 
+  // Savings handlers
+  const handleOpenNewGoal = useCallback(() => {
+    setEditingGoal(null);
+    setSavingsModalOpen(true);
+  }, []);
+
+  const handleEditGoal = useCallback((goal: SavingsGoal) => {
+    setEditingGoal(goal);
+    setSavingsModalOpen(true);
+  }, []);
+
+  const handleSaveGoal = useCallback(
+    async (data: Omit<SavingsGoal, 'id'>, editingId?: string) => {
+      try {
+        if (editingId) {
+          await updateSavingsGoal(editingId, data);
+          showToast('Tasarruf hedefi güncellendi.', 'success');
+        } else {
+          await addSavingsGoal(data);
+          showToast('Yeni tasarruf hedefi oluşturuldu.', 'success');
+        }
+      } catch {
+        showToast('Hedef kaydedilemedi. Lütfen tekrar deneyin.', 'danger');
+      }
+    },
+    [addSavingsGoal, updateSavingsGoal, showToast]
+  );
+
+  const handleContributeGoal = useCallback(
+    async (goal: SavingsGoal, amount: number) => {
+      try {
+        await contributeToSavingsGoal(goal.id, amount);
+        showToast(`"${goal.title}" kumbarasına +₺${amount.toLocaleString('tr-TR')} eklendi!`, 'success');
+      } catch {
+        showToast('Birikim eklenirken hata oluştu.', 'danger');
+      }
+    },
+    [contributeToSavingsGoal, showToast]
+  );
+
+  const handleRequestDeleteGoal = useCallback(
+    (goal: SavingsGoal) => {
+      setConfirmState({
+        title: 'Hedefi sil?',
+        description: `"${goal.title}" tasarruf hedefi kalıcı olarak silinecek.`,
+        confirmLabel: 'Sil',
+        tone: 'danger',
+        onConfirm: async () => {
+          try {
+            await deleteSavingsGoal(goal.id);
+            showToast('Tasarruf hedefi silindi.', 'info');
+          } catch {
+            showToast('Hedef silinirken hata oluştu.', 'danger');
+          }
+        },
+      });
+    },
+    [deleteSavingsGoal, showToast]
+  );
+
   const handleExportCSV = useCallback(() => {
     if (transactions.length === 0) {
       showToast('Dışa aktarılacak işlem bulunamadı.', 'danger');
@@ -242,11 +344,15 @@ export function App() {
     showToast(`${transactions.length} işlem CSV olarak indirildi.`, 'info');
   }, [transactions, showToast]);
 
+  const handlePrintReport = useCallback(() => {
+    window.print();
+  }, []);
+
   const handleRequestReset = useCallback(() => {
     setConfirmState({
       title: 'Örnek verileri yükle?',
       description:
-        'Bu hesabınızdaki mevcut tüm gelir, gider, abonelik ve bütçe kayıtları sıfırlanacak ve Türkçe örnek veriler yüklenecektir.',
+        'Bu hesabınızdaki mevcut tüm gelir, gider, abonelik, bütçe ve tasarruf kayıtları sıfırlanacak ve Türkçe örnek veriler yüklenecektir.',
       confirmLabel: 'Örnek Verileri Yükle',
       tone: 'warning',
       onConfirm: async () => {
@@ -287,129 +393,191 @@ export function App() {
   const isAdmin =
     user.app_metadata?.role === 'admin' || userEmail.toLowerCase() === 'admin@fintrack.app';
 
-  return (
-    <div className="flex min-h-screen w-full">
-      <Sidebar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        transactionCount={transactions.length}
-        activeSubCount={analytics.activeSubscriptionsCount}
-        budgetAlertCount={budgetAlertCount}
-        hasExceededBudget={analytics.exceededBudgetCount > 0}
-        userEmail={userEmail}
-        userName={userName}
-        isAdmin={isAdmin}
-        onSignOut={handleSignOut}
-        onNewTransaction={handleOpenNewTx}
-        onExportCSV={handleExportCSV}
-        onRequestReset={handleRequestReset}
-        mobileOpen={mobileMenuOpen}
-        onMobileClose={() => setMobileMenuOpen(false)}
-      />
+  const selectedMonthLabel =
+    getLastNMonths(6).find((m) => m.key === selectedMonthKey)?.label ?? selectedMonthKey;
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header
+  return (
+    <>
+      <div className="no-print flex min-h-screen w-full">
+        <Sidebar
           activeTab={activeTab}
-          mobileMenuOpen={mobileMenuOpen}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onSelectTab={setActiveTab}
+          transactionCount={transactions.length}
+          activeSubCount={analytics.activeSubscriptionsCount}
+          savingsGoalCount={savingsGoals.length}
+          budgetAlertCount={budgetAlertCount}
+          hasExceededBudget={analytics.exceededBudgetCount > 0}
+          userEmail={userEmail}
+          userName={userName}
+          isAdmin={isAdmin}
+          onSignOut={handleSignOut}
           onNewTransaction={handleOpenNewTx}
+          onExportCSV={handleExportCSV}
+          onPrintReport={handlePrintReport}
+          onRequestReset={handleRequestReset}
+          mobileOpen={mobileMenuOpen}
+          onMobileClose={() => setMobileMenuOpen(false)}
         />
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {dataLoading ? (
-            <div className="flex flex-col items-center justify-center py-28 text-slate-400">
-              <Loader2 className="mb-3 h-7 w-7 animate-spin text-emerald-400" aria-hidden="true" />
-              <p className="text-sm font-medium">Finans verileriniz yükleniyor...</p>
-            </div>
-          ) : (
-            <>
-              {activeTab === 'overview' && (
-                <OverviewView
-                  totalBalance={analytics.totalBalance}
-                  monthlyIncome={analytics.monthlyIncome}
-                  monthlyExpense={analytics.monthlyExpense}
-                  monthlyNet={analytics.monthlyNet}
-                  incomeChangePct={analytics.incomeChangePct}
-                  expenseChangePct={analytics.expenseChangePct}
-                  monthlySeries={analytics.monthlySeries}
-                  categoryBreakdown={analytics.categoryBreakdown}
-                  monthlySubscriptionCost={analytics.monthlySubscriptionCost}
-                  activeSubscriptionsCount={analytics.activeSubscriptionsCount}
-                  nextSubscription={analytics.nextSubscription}
-                  recentTransactions={analytics.recentTransactions}
-                  budgetStatuses={analytics.budgetStatuses}
-                  onNavigate={setActiveTab}
-                />
-              )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header
+            activeTab={activeTab}
+            selectedMonthKey={selectedMonthKey}
+            onSelectMonthKey={setSelectedMonthKey}
+            notifications={analytics.notifications}
+            onNavigate={setActiveTab}
+            onPrintReport={handlePrintReport}
+            mobileMenuOpen={mobileMenuOpen}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onNewTransaction={handleOpenNewTx}
+          />
 
-              {activeTab === 'transactions' && (
-                <TransactionsView
-                  transactions={transactions}
-                  onAdd={handleOpenNewTx}
-                  onEdit={handleEditTx}
-                  onDelete={handleRequestDeleteTx}
-                  onExportCSV={handleExportCSV}
-                />
-              )}
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            {dataLoading ? (
+              <div className="flex flex-col items-center justify-center py-28 text-slate-400">
+                <Loader2 className="mb-3 h-7 w-7 animate-spin text-emerald-400" aria-hidden="true" />
+                <p className="text-sm font-medium">Finans verileriniz yükleniyor...</p>
+              </div>
+            ) : (
+              <>
+                {activeTab === 'overview' && (
+                  <OverviewView
+                    totalBalance={analytics.totalBalance}
+                    monthlyIncome={analytics.monthlyIncome}
+                    monthlyExpense={analytics.monthlyExpense}
+                    monthlyNet={analytics.monthlyNet}
+                    incomeChangePct={analytics.incomeChangePct}
+                    expenseChangePct={analytics.expenseChangePct}
+                    monthlySeries={analytics.monthlySeries}
+                    categoryBreakdown={analytics.categoryBreakdown}
+                    monthlySubscriptionCost={analytics.monthlySubscriptionCost}
+                    activeSubscriptionsCount={analytics.activeSubscriptionsCount}
+                    nextSubscription={analytics.nextSubscription}
+                    recentTransactions={analytics.recentTransactions}
+                    budgetStatuses={analytics.budgetStatuses}
+                    healthScore={analytics.healthScore}
+                    smartInsights={analytics.smartInsights}
+                    onNavigate={setActiveTab}
+                  />
+                )}
 
-              {activeTab === 'subscriptions' && (
-                <SubscriptionsView
-                  subscriptions={subscriptions}
-                  monthlySubscriptionCost={analytics.monthlySubscriptionCost}
-                  yearlySubscriptionCost={analytics.yearlySubscriptionCost}
-                  activeSubscriptionsCount={analytics.activeSubscriptionsCount}
-                  nextSubscription={analytics.nextSubscription}
-                  onAdd={handleOpenNewSub}
-                  onEdit={handleEditSub}
-                  onToggleActive={handleToggleSub}
-                  onDelete={handleRequestDeleteSub}
-                />
-              )}
+                {activeTab === 'transactions' && (
+                  <TransactionsView
+                    transactions={transactions}
+                    onAdd={handleOpenNewTx}
+                    onEdit={handleEditTx}
+                    onDelete={handleRequestDeleteTx}
+                    onExportCSV={handleExportCSV}
+                  />
+                )}
 
-              {activeTab === 'budgets' && (
-                <BudgetsView
-                  budgetStatuses={analytics.budgetStatuses}
-                  totalBudgetLimit={analytics.totalBudgetLimit}
-                  totalBudgetSpent={analytics.totalBudgetSpent}
-                  exceededBudgetCount={analytics.exceededBudgetCount}
-                  warningBudgetCount={analytics.warningBudgetCount}
-                  onUpdateLimit={handleUpdateBudget}
-                />
-              )}
-            </>
-          )}
-        </main>
+                {activeTab === 'subscriptions' && (
+                  <SubscriptionsView
+                    subscriptions={subscriptions}
+                    monthlySubscriptionCost={analytics.monthlySubscriptionCost}
+                    yearlySubscriptionCost={analytics.yearlySubscriptionCost}
+                    activeSubscriptionsCount={analytics.activeSubscriptionsCount}
+                    paidSubscriptionIdsThisMonth={analytics.paidSubscriptionIdsThisMonth}
+                    nextSubscription={analytics.nextSubscription}
+                    onAdd={handleOpenNewSub}
+                    onEdit={handleEditSub}
+                    onToggleActive={handleToggleSub}
+                    onLogPayment={handleLogSubPayment}
+                    onDelete={handleRequestDeleteSub}
+                  />
+                )}
+
+                {activeTab === 'budgets' && (
+                  <BudgetsView
+                    budgetStatuses={analytics.budgetStatuses}
+                    totalBudgetLimit={analytics.totalBudgetLimit}
+                    totalBudgetSpent={analytics.totalBudgetSpent}
+                    exceededBudgetCount={analytics.exceededBudgetCount}
+                    warningBudgetCount={analytics.warningBudgetCount}
+                    onUpdateLimit={handleUpdateBudget}
+                  />
+                )}
+
+                {activeTab === 'savings' && (
+                  <SavingsView
+                    goals={savingsGoals}
+                    totalSaved={analytics.totalSaved}
+                    totalTarget={analytics.totalSavingsTarget}
+                    completedCount={analytics.completedGoalsCount}
+                    onAdd={handleOpenNewGoal}
+                    onEdit={handleEditGoal}
+                    onContribute={handleContributeGoal}
+                    onDelete={handleRequestDeleteGoal}
+                  />
+                )}
+
+                {activeTab === 'calendar' && (
+                  <CalendarView
+                    transactions={transactions}
+                    subscriptions={subscriptions}
+                    onAddTransactionOnDate={handleAddTxOnDate}
+                  />
+                )}
+              </>
+            )}
+          </main>
+        </div>
+
+        {/* Modals */}
+        <TransactionModal
+          open={txModalOpen}
+          editingTransaction={editingTx}
+          defaultDate={txDefaultDate}
+          onSave={handleSaveTx}
+          onClose={() => setTxModalOpen(false)}
+        />
+
+        <SubscriptionModal
+          open={subModalOpen}
+          editingSubscription={editingSub}
+          onSave={handleSaveSub}
+          onClose={() => setSubModalOpen(false)}
+        />
+
+        <SavingsModal
+          open={savingsModalOpen}
+          editingGoal={editingGoal}
+          onSave={handleSaveGoal}
+          onClose={() => setSavingsModalOpen(false)}
+        />
+
+        <ConfirmDialog
+          open={confirmState !== null}
+          title={confirmState?.title ?? ''}
+          description={confirmState?.description ?? ''}
+          confirmLabel={confirmState?.confirmLabel ?? 'Onayla'}
+          tone={confirmState?.tone ?? 'danger'}
+          onConfirm={() => {
+            void confirmState?.onConfirm();
+          }}
+          onClose={() => setConfirmState(null)}
+        />
+
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
       </div>
 
-      {/* Modals */}
-      <TransactionModal
-        open={txModalOpen}
-        editingTransaction={editingTx}
-        onSave={handleSaveTx}
-        onClose={() => setTxModalOpen(false)}
+      {/* Printable A4 PDF Report */}
+      <PrintReport
+        userName={userName}
+        userEmail={userEmail}
+        monthLabel={selectedMonthLabel}
+        totalBalance={analytics.totalBalance}
+        monthlyIncome={analytics.monthlyIncome}
+        monthlyExpense={analytics.monthlyExpense}
+        monthlyNet={analytics.monthlyNet}
+        healthScore={analytics.healthScore}
+        categoryBreakdown={analytics.categoryBreakdown}
+        budgetStatuses={analytics.budgetStatuses}
+        subscriptions={subscriptions}
+        savingsGoals={savingsGoals}
+        transactions={analytics.selectedMonthTransactions}
       />
-
-      <SubscriptionModal
-        open={subModalOpen}
-        editingSubscription={editingSub}
-        onSave={handleSaveSub}
-        onClose={() => setSubModalOpen(false)}
-      />
-
-      <ConfirmDialog
-        open={confirmState !== null}
-        title={confirmState?.title ?? ''}
-        description={confirmState?.description ?? ''}
-        confirmLabel={confirmState?.confirmLabel ?? 'Onayla'}
-        tone={confirmState?.tone ?? 'danger'}
-        onConfirm={() => {
-          void confirmState?.onConfirm();
-        }}
-        onClose={() => setConfirmState(null)}
-      />
-
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
-    </div>
+    </>
   );
 }
 

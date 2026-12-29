@@ -15,7 +15,8 @@ import {
   INCOME_CATEGORIES,
   type Transaction,
 } from '../../types/finance';
-import { formatDateTR, formatTRY } from '../../utils/formatters';
+import { useDisplayPreferences } from '../../context/DisplayPreferencesContext';
+import { formatDateTR } from '../../utils/formatters';
 
 interface TransactionsViewProps {
   transactions: Transaction[];
@@ -36,6 +37,7 @@ export function TransactionsView({
   onDelete,
   onExportCSV,
 }: TransactionsViewProps) {
+  const { formatMoney } = useDisplayPreferences();
   const captionId = useId();
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
@@ -189,16 +191,16 @@ export function TransactionsView({
 
           <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums">
             <span className="text-slate-400">
-              Gelir: <strong className="text-emerald-400">+{formatTRY(summary.income)}</strong>
+              Gelir: <strong className="text-emerald-400">+{formatMoney(summary.income)}</strong>
             </span>
             <span className="text-slate-400">
-              Gider: <strong className="text-rose-400">-{formatTRY(summary.expense)}</strong>
+              Gider: <strong className="text-rose-400">-{formatMoney(summary.expense)}</strong>
             </span>
             <span className="text-slate-400">
               Net:{' '}
               <strong className={summary.net >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
                 {summary.net >= 0 ? '+' : ''}
-                {formatTRY(summary.net)}
+                {formatMoney(summary.net)}
               </strong>
             </span>
           </div>
@@ -284,7 +286,7 @@ export function TransactionsView({
                       <td className="text-right font-mono font-bold whitespace-nowrap tabular-nums">
                         <span className={isIncome ? 'text-emerald-400' : 'text-rose-400'}>
                           {isIncome ? '+' : '-'}
-                          {formatTRY(tx.amount)}
+                          {formatMoney(tx.amount)}
                         </span>
                       </td>
                       <td>
